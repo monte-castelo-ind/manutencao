@@ -383,6 +383,11 @@ document.documentElement.setAttribute('data-mc','manutencao'); document.document
 .d-st:hover{background:color-mix(in srgb,var(--c) 12%,transparent)}
 
 /* cartões de tipo (o que tem em casa) */
+/* equipamentos novos */
+.d-tag-novo{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:var(--primary);border:1px solid var(--primary);border-radius:5px;padding:0 5px;margin-left:7px;vertical-align:2px;line-height:15px}
+.d-seg{display:inline-flex;background:var(--campo,var(--card-2));border:1px solid var(--border);border-radius:30px;padding:3px}
+.d-seg button{background:none;border:none;padding:6px 13px;border-radius:20px;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.d-seg button.on{background:var(--card-2);color:var(--text)}
 .d-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px;margin-bottom:16px}
 .d-tipo{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 13px;text-align:left;color:var(--text);box-shadow:var(--shadow)}
 .d-tipo:hover{border-color:var(--primary)}
@@ -1286,6 +1291,7 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
     <div class="d-sec lbl-sec">Menu</div>
     <button class="d-nav d-op" data-p="painel"   onclick="dNav('painel')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg></span><span class="lbl">Painel</span></button>
     <button class="d-nav d-op" data-p="casa"     onclick="dNav('casa')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="lbl">Em casa</span></button>
+    <button class="d-nav d-op" data-p="novos"    onclick="dNav('novos')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/><path d="M18.5 2.5v3M17 4h3"/></svg></span><span class="lbl">Novos</span><span class="sc-n" id="dNovN" style="display:none"></span></button>
     <button class="d-nav d-op" data-p="saidas"   onclick="dNav('saidas')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg></span><span class="lbl">Saídas</span></button>
     <button class="d-nav" data-p="hist"     onclick="dNav('hist')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span><span class="lbl">Histórico</span></button>
     <div class="d-sec d-sol" style="display:none">Pedidos de equipamento</div>
@@ -1405,6 +1411,17 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
         </div>
       </div>
       <div class="d-tw"><div class="d-tscroll" id="dCasaTab"></div></div>
+    </section>
+
+    <!-- EQUIPAMENTOS NOVOS (comprados, sem patrimônio até sair) -->
+    <section class="d-page" id="dp-novos">
+      <div class="d-tipos" id="dNovTipos"></div>
+      <div class="d-tools">
+        <div class="d-seg" id="dNovSeg"><button data-v="estoque" class="on" onclick="novSitSet('estoque')">Em estoque</button><button data-v="sairam" onclick="novSitSet('sairam')">Já saíram</button></div>
+        <input class="d-srch" id="dNovQ" placeholder="Buscar tipo, modelo, fornecedor, NF, patrimônio…" oninput="dRenderNovos()">
+        <select id="dNovTipo" onchange="dRenderNovos()"></select>
+      </div>
+      <div class="d-tw"><div class="d-tscroll" id="dNovTab"></div></div>
     </section>
 
     <!-- SAÍDAS -->
@@ -1551,6 +1568,15 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
 </div>
 
 <!-- janela "Registrar saída": escolher o equipamento pronto que vai sair -->
+<!-- janela dos equipamentos novos: entrada, lote, saída, correção -->
+<div class="d-mask" id="dMaskNov" onclick="if(event.target===this)dNovFechar()">
+  <div class="d-modal sm">
+    <div class="d-mhead"><div><div class="d-mtit" id="dNovTit">—</div><div class="d-msub" id="dNovSub"></div></div><button class="d-x" onclick="dNovFechar()">×</button></div>
+    <div class="d-mbody" id="dNovBody"></div>
+    <div class="d-mfoot" id="dNovFoot"></div>
+  </div>
+</div>
+
 <div class="d-mask" id="dMaskEscSai" onclick="if(event.target===this)dFecharEscSai()">
   <div class="d-modal">
     <div class="d-mhead">
@@ -1618,7 +1644,7 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore, collection, addDoc, deleteDoc, setDoc, onSnapshot, doc, updateDoc, query, orderBy, limit, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, deleteDoc, setDoc, onSnapshot, doc, updateDoc, query, orderBy, limit, getDocs, writeBatch, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCH_t074MvkJn-qVMvCtLfEMaQHf_e_d7M",
@@ -1703,6 +1729,7 @@ function aplicarPermissoes(){
   var solEl = document.getElementById('grp-sol');
   if(solEl) solEl.style.display = podeSolicitar() ? '' : 'none';
   scIniciar();
+  novIniciar();
   var atual = document.querySelector('.screen.active');
   if(!atual || atual.id==='s-negado' || atual.id==='s-pin'){ goTo('s-home'); }
   else { renderHome(); }
@@ -2165,7 +2192,8 @@ const TIPOS_SEM_PATRIMONIO = ['Esteira','Lata'];
    enchem os números de reforma e de saída. Continuam nas listas (Em casa,
    Saídas, Histórico) e no estoque normalmente. */
 const TIPOS_FORA_PAINEL = ['Esteira','Lata'];
-function noPainel(e){ return TIPOS_FORA_PAINEL.indexOf(e && e.tipo)<0; }
+/* equipamento NOVO que saiu (novo:true) também fica fora: o Painel é da oficina (reformados) */
+function noPainel(e){ return TIPOS_FORA_PAINEL.indexOf(e && e.tipo)<0 && !(e && e.novo); }
 
 function selecionarTipoEntrada(tipo){
   entradaTipoAtivo=tipo;
@@ -3057,6 +3085,7 @@ var D_MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','
 var D_TITULOS = {
   painel:['Painel','Reformas, estoque e saídas da oficina · sem esteiras e latas'],
   casa:['Em casa','Tudo o que está na oficina agora: pronto e em manutenção'],
+  novos:['Novos','Equipamentos novos comprados: estoque sem patrimônio e o que já saiu para clientes'],
   saidas:['Saídas','O que já saiu: remessas e trocas'],
   hist:['Histórico','Todos os equipamentos que passaram pela oficina'],
   entrada:['Registrar entrada','Equipamento que chegou para manutenção'],
@@ -3170,7 +3199,7 @@ function dNav(p){
   document.getElementById('dPer').style.display=(p==='painel'||p==='saidas')?'':'none';
   var bNova=document.getElementById('dBtnNova');
   bNova.style.display=(ehLeitura()||p==='entrada'||dPedPag(p))?'none':'';
-  bNova.textContent=(p==='saidas')?'+ Registrar saída':'+ Registrar entrada';
+  bNova.textContent=(p==='saidas')?'+ Registrar saída':(p==='novos')?'+ Entrada de novos':'+ Registrar entrada';
   if(p==='users') renderUsuarios();
   if(p==='entrada'){ var d=document.getElementById('dEnData'); if(d && !d.value) d.value=dIsoHoje(); }
   dRender();
@@ -3179,7 +3208,7 @@ function dNav(p){
 
 function dPreencherSelects(){
   var opT='<option value="">Todos os tipos</option>'+D_TIPOS.map(function(t){ return '<option value="'+esc(t)+'">'+D_EMO[t]+' '+esc(t)+'</option>'; }).join('');
-  ['dCasaTipo','dSaiTipo','dHisTipo'].forEach(function(id){ var s=document.getElementById(id); if(s) s.innerHTML=opT; });
+  ['dCasaTipo','dSaiTipo','dHisTipo','dNovTipo'].forEach(function(id){ var s=document.getElementById(id); if(s) s.innerHTML=opT; });
   document.getElementById('dEnTipo').innerHTML='<option value="">Escolha o tipo…</option>'+D_TIPOS.map(function(t){ return '<option value="'+esc(t)+'">'+D_EMO[t]+' '+esc(t)+'</option>'; }).join('');
   dEnTipoMudou();
 }
@@ -3233,6 +3262,7 @@ function dRender(){
   dRenderAvisos();
   if(dPag==='painel') dRenderPainel();
   else if(dPag==='casa') dRenderCasa();
+  else if(dPag==='novos') dRenderNovos();
   else if(dPag==='saidas') dRenderSaidas();
   else if(dPag==='hist') dRenderHist();
   else if(dPag==='entrada') dRenderEntrada();
@@ -3517,7 +3547,7 @@ function dOrd(tab,k){ var o=dSort[tab]; if(o.k===k) o.dir=-o.dir; else { o.k=k; 
 function dBusca(e){ return [e.tipo,e.modelo,e.descricao,e.patrimonio,e.nfEntrada,e.nfSaida,e.cliente,e.problema,(e.servicos||[]).join(' ')].join(' ').toLowerCase(); }
 var D_COLS = {
   st:     {k:'st', t:'Status', s:function(e){ return D_ST_ORD[e.status]!=null?D_ST_ORD[e.status]:9; }, h:function(e){ return dPill(e.status); }, c:function(e){ return (D_ST[e.status]||[e.status])[0]; }},
-  tipo:   {k:'tipo', t:'Tipo', s:function(e){ return e.tipo||''; }, h:function(e){ return dTipoTxt(e.tipo); }, c:function(e){ return e.tipo||''; }},
+  tipo:   {k:'tipo', t:'Tipo', s:function(e){ return e.tipo||''; }, h:function(e){ return dTipoTxt(e.tipo)+(e.novo?'<span class="d-tag-novo">NOVO</span>':''); }, c:function(e){ return (e.tipo||'')+(e.novo?' (novo)':''); }},
   modelo: {k:'modelo', t:'Modelo', s:function(e){ return e.modelo||''; }, h:function(e){ return '<div class="d-nm">'+esc(e.modelo||e.descricao||'—')+'</div>'; }, c:function(e){ return e.modelo||e.descricao||''; }},
   pat:    {k:'pat', t:'Patrimônio', s:function(e){ return e.patrimonio||''; }, h:function(e){ return '<span class="num">'+dPatTxt(e)+'</span>'; }, c:function(e){ return e.patrimonio||''; }},
   qtd:    {k:'qtd', t:'Qtd', r:1, s:function(e){ return dQ(e); }, h:function(e){ return '<span class="num">'+dQ(e)+'</span>'; }, c:function(e){ return dQ(e); }},
@@ -3592,7 +3622,7 @@ function dRenderSaidas(){
   var rows=dFiltroSaidas();
   var rem=dSoma(rows.filter(function(e){return e.tipoSaida!=='Troca';})), tro=dSoma(rows.filter(function(e){return e.tipoSaida==='Troca';}));
   var cli={}; rows.forEach(function(e){ if(e.cliente) cli[String(e.cliente).trim().toUpperCase()]=1; });
-  var ts=[]; rows.forEach(function(e){ var d=dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); if(d!=null) ts.push(d); });
+  var ts=[]; rows.forEach(function(e){ if(e.novo) return; /* novo não passou pela oficina */ var d=dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); if(d!=null) ts.push(d); });
   var tm=ts.length? (ts.reduce(function(a,b){return a+b;},0)/ts.length).toFixed(1).replace('.',',') : '–';
   var k=function(l,v,u,h,c){ return '<div class="d-card d-kpi" style="--kc:'+c+'"><div class="d-klabel">'+l+'</div><div class="d-kval num">'+v+(u?'<small>'+u+'</small>':'')+'</div><div class="d-khint">'+h+'</div></div>'; };
   document.getElementById('dSaiKpis').innerHTML=
@@ -3795,7 +3825,7 @@ function eqGravarSaida(e, sai){
 }
 
 /* botão verde do topo: na página Saídas registra saída; nas outras, entrada */
-function dBtnNovaClick(){ if(dPag==='saidas') dAbrirEscSai(); else dNav('entrada'); }
+function dBtnNovaClick(){ if(dPag==='saidas') dAbrirEscSai(); else if(dPag==='novos') dNovEntrada(); else dNav('entrada'); }
 function dAbrirEscSai(){
   if(!podeEscrever()){ alert('Você não tem permissão para esta ação.'); return; }
   var q=document.getElementById('dEscSaiQ'); if(q) q.value='';
@@ -4029,12 +4059,259 @@ function dRenderUsers(){
     }).join('')+'</tbody></table>';
 }
 
+
+// =================== EQUIPAMENTOS NOVOS ===================
+/* Equipamento novo comprado chega sem patrimônio e fica em estoque em LOTES
+   (coleção equipNovos: tipo, modelo, quantidade em estoque, recebidos,
+   fornecedor, NF de compra). Não entra no "Em casa" nem no Painel, que são da
+   oficina (reformados). Ao sair para o cliente, cada unidade ganha o número
+   de patrimônio e vira um registro "saiu" em equipamentosEstoque com
+   novo:true — assim aparece nas Saídas e no Histórico com a etiqueta NOVO.
+   A baixa do lote e os registros de saída vão no mesmo writeBatch. */
+var novLotes=[], novUnsub=null, novErro='', novId=null, novModo='', novSit='estoque';
+function novIniciar(){
+  if(novUnsub) return;
+  novUnsub=onSnapshot(query(collection(db,'equipNovos'), where('status','==','estoque')), function(s){
+    novErro=''; novLotes=s.docs.map(function(d){ return Object.assign({firestoreId:d.id}, d.data()); })
+      .sort(function(a,b){ return (b.criadoEm||0)-(a.criadoEm||0); });
+    novContador();
+    if(dPag==='novos') dRenderNovos();
+    if(novId && document.getElementById('dMaskNov').classList.contains('on') && novModo==='ver') dNovPintar();
+  }, function(e){
+    console.error('equipNovos:', e);
+    novErro=(e.code==='permission-denied')?'Sem permissão para ler os equipamentos novos (a regra do Firestore "equipNovos" já foi publicada?).':'Não foi possível carregar os equipamentos novos ('+(e.code||e.message)+').';
+    if(dPag==='novos') dRenderNovos();
+  });
+}
+function novContador(){ var n=dSoma(novLotes), b=document.getElementById('dNovN'); if(b){ b.textContent=n?dN(n):''; b.style.display=n?'':'none'; } }
+function novLote(id){ return novLotes.filter(function(x){ return x.firestoreId===id; })[0]||null; }
+function novSaiu(){ return equipamentosEstoque.filter(function(e){ return e.novo===true; }); }
+function novSemPat(t){ return TIPOS_SEM_PATRIMONIO.indexOf(t)>=0; }
+function novSitSet(v){ novSit=v; document.querySelectorAll('#dNovSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===v); }); dRenderNovos(); }
+function novTipoCard(t){ var s=document.getElementById('dNovTipo'); s.value=(s.value===t)?'':t; dRenderNovos(); }
+
+function dRenderNovos(){
+  var tp=document.getElementById('dNovTipo').value, q=(document.getElementById('dNovQ').value||'').toLowerCase().trim();
+  /* cartões por tipo: o que está em estoque */
+  var card=function(t,nome,ico,lista){
+    var n=dSoma(lista);
+    return '<button class="d-tipo'+(tp===t?' on':'')+'" onclick="novTipoCard(\''+esc(t).replace(/'/g,"\\'")+'\')">'+
+      '<div class="tn">'+ico+' '+esc(nome)+'</div><div class="tv num'+(n?'':' zero')+'">'+dN(n)+'</div><div class="ts">em estoque</div></button>';
+  };
+  var tiposCom=D_TIPOS.filter(function(t){ return novLotes.some(function(l){ return l.tipo===t; }); });
+  document.getElementById('dNovTipos').innerHTML=card('','Todos','▤',novLotes)+tiposCom.map(function(t){ return card(t,t,D_EMO[t]||'',novLotes.filter(function(l){ return l.tipo===t; })); }).join('');
+  var saiu=novSaiu();
+  document.getElementById('dSub').textContent=dN(dSoma(novLotes))+' novo(s) em estoque · '+dN(dSoma(saiu))+' já saíram para clientes';
+  var el=document.getElementById('dNovTab');
+  if(novErro){ el.innerHTML='<div class="d-empty" style="color:var(--red)">'+esc(novErro)+'</div>'; return; }
+  var busca=function(arr){ return [].concat(arr).join(' ').toLowerCase().indexOf(q)>=0; };
+  if(novSit==='sairam'){
+    var rows=saiu.filter(function(e){ return (!tp||e.tipo===tp) && (!q||dBusca(e).indexOf(q)>=0||busca([e.fornecedor])); });
+    el.innerHTML=dTabela('novsai', dCols(['saida','oper','cliente','tipo','modelo','pat','qtd','nfs','nfe','ofic']).map(function(c){
+      if(c.k==='nfe') return Object.assign({},c,{t:'NF compra'}); if(c.k==='ofic') return Object.assign({},c,{t:'Dias em estoque'}); return c; }), rows, dRodape(rows));
+    return;
+  }
+  var L=novLotes.filter(function(l){ return (!tp||l.tipo===tp) && (!q||busca([l.tipo,l.modelo,l.fornecedor,l.nfCompra,l.obs])); });
+  if(!L.length){ el.innerHTML='<div class="d-empty">'+(novLotes.length?'Nenhum lote com esses filtros.':'Nenhum equipamento novo em estoque. Use "+ Entrada de novos" quando a compra chegar.')+'</div>'; return; }
+  el.innerHTML='<table><thead><tr><th>Tipo</th><th>Modelo</th><th class="r">Em estoque</th><th class="r">Recebidos</th><th>Chegada</th><th class="r">Dias em estoque</th><th>Fornecedor</th><th>NF compra</th><th class="r"></th></tr></thead><tbody>'+
+    L.map(function(l){
+      var d=dDias(parseBR(l.dataEntrada));
+      return '<tr class="clk" onclick="dNovAbrir(\''+esc(l.firestoreId)+'\')"><td>'+dTipoTxt(l.tipo)+'<span class="d-tag-novo">NOVO</span></td>'+
+        '<td><div class="d-nm">'+esc(l.modelo||'—')+'</div>'+(l.obs?'<div class="d-mut" style="font-size:11.5px">'+esc(l.obs)+'</div>':'')+'</td>'+
+        '<td class="r"><b class="num" style="color:var(--green);font-size:15px">'+dN(dQ(l))+'</b></td>'+
+        '<td class="r"><span class="num">'+dN(l.quantidadeRecebida||dQ(l))+'</span></td>'+
+        '<td><span class="num">'+esc(l.dataEntrada||'—')+'</span></td>'+
+        '<td class="r"><span class="num">'+(d==null?'—':d)+'</span></td>'+
+        '<td><div class="d-nm">'+esc(l.fornecedor||'—')+'</div></td><td><span class="num">'+esc(l.nfCompra||'—')+'</span></td>'+
+        '<td class="r">'+(podeEscrever()?'<button class="d-btn d-sm" onclick="event.stopPropagation();dNovSaida(\''+esc(l.firestoreId)+'\')">Registrar saída</button>':'')+'</td></tr>';
+    }).join('')+'</tbody></table><div class="d-tfoot"><span>'+dN(L.length)+' lote(s) · <b style="color:var(--text)">'+dN(dSoma(L))+'</b> unidade(s) em estoque</span><span>Clique na linha para ver o lote</span></div>';
+}
+
+/* ---------- janela: entrada, lote, saída, correção ---------- */
+function dNovEntrada(){ if(!podeEscrever()) return; novId=null; novModo='novo'; dNovPintar(); document.getElementById('dMaskNov').classList.add('on'); setTimeout(function(){ var t=document.getElementById('nvTipo'); if(t) t.focus(); },50); }
+function dNovAbrir(id){ novId=id; novModo='ver'; dNovPintar(); document.getElementById('dMaskNov').classList.add('on'); }
+function dNovSaida(id){ if(!podeEscrever()) return; novId=id; novModo='saida'; dNovPintar(); document.getElementById('dMaskNov').classList.add('on'); }
+function dNovCorrigir(){ novModo='corrigir'; dNovPintar(); }
+function dNovFechar(){ document.getElementById('dMaskNov').classList.remove('on'); novId=null; novModo=''; }
+function novModelos(t){
+  var v={}; equipamentosBase.forEach(function(m){ if(m.tipo===t && m.nome) v[m.nome]=1; });
+  novLotes.concat(novSaiu()).forEach(function(l){ if(l.tipo===t && l.modelo) v[l.modelo]=1; });
+  return Object.keys(v).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+}
+function dNovTipoMudou(){ var t=document.getElementById('nvTipo').value, dl=document.getElementById('nvMods'); if(dl) dl.innerHTML=novModelos(t).map(function(m){ return '<option value="'+esc(m)+'">'; }).join(''); }
+function dNovQtdMudou(){
+  var l=novLote(novId); if(!l) return;
+  var n=parseInt(document.getElementById('nvSQtd').value,10)||0, box=document.getElementById('nvPats'); if(!box) return;
+  if(novSemPat(l.tipo)){ box.innerHTML='<div class="d-mut" style="font-size:12px">'+esc(l.tipo)+' sai por quantidade, sem patrimônio.</div>'; return; }
+  n=Math.max(0,Math.min(n,dQ(l),60));
+  var ant=Array.prototype.map.call(box.querySelectorAll('input'), function(i){ return i.value; });
+  var h=''; for(var i=0;i<n;i++) h+='<div class="d-fld"><label>Patrimônio da unidade '+(i+1)+'</label><input class="nv-pat" value="'+esc(ant[i]||'')+'" placeholder="Nº do patrimônio" autocomplete="off"></div>';
+  box.innerHTML=n?'<div class="d-fgrid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">'+h+'</div>':'';
+}
+function dNovPintar(){
+  var tit=document.getElementById('dNovTit'), sub=document.getElementById('dNovSub'), body=document.getElementById('dNovBody'), foot=document.getElementById('dNovFoot');
+  var modal=document.querySelector('#dMaskNov .d-modal'); if(modal) modal.classList.toggle('sm', novModo!=='ver');
+  var optT=D_TIPOS.map(function(t){ return '<option value="'+esc(t)+'">'+(D_EMO[t]||'')+' '+esc(t)+'</option>'; }).join('');
+  if(novModo==='novo'){
+    tit.textContent='Entrada de equipamentos novos'; sub.textContent='Compra que chegou, ainda sem patrimônio. O número é dado na saída para o cliente.';
+    body.innerHTML='<div class="d-fgrid">'+
+      '<div class="d-fld"><label>Tipo</label><select id="nvTipo" onchange="dNovTipoMudou()"><option value="">Escolha o tipo…</option>'+optT+'</select></div>'+
+      '<div class="d-fld"><label>Modelo</label><input id="nvMod" list="nvMods" placeholder="Ex.: FREEZER 550L" autocomplete="off"><datalist id="nvMods"></datalist></div>'+
+      '<div class="d-fld"><label>Quantidade recebida</label><input id="nvQtd" type="number" min="1" step="1" value="1"></div>'+
+      '<div class="d-fld"><label>Data de chegada</label><input id="nvData" type="date" value="'+dIsoHoje()+'"></div>'+
+      '<div class="d-fld"><label>Fornecedor</label><input id="nvForn" placeholder="Quem vendeu" autocomplete="off"></div>'+
+      '<div class="d-fld"><label>NF de compra</label><input id="nvNf" placeholder="Ex.: 012345" autocomplete="off"></div>'+
+      '<div class="d-fld" style="grid-column:1 / -1"><label>Observação (opcional)</label><textarea id="nvObs" style="min-height:60px" placeholder="Ex.: pedido da autorização MC-2611-AB12, cor, voltagem…"></textarea></div></div>';
+    foot.innerHTML='<button class="d-btn d-ghost" onclick="dNovFechar()">Cancelar</button><button class="d-btn" id="nvBtn" onclick="dNovSalvarEntrada()">Registrar entrada ✓</button>';
+    return;
+  }
+  var l=novLote(novId);
+  if(!l){ dNovFechar(); return; }
+  if(novModo==='saida'){
+    var sp=novSemPat(l.tipo);
+    tit.textContent='Saída de novos · '+(l.tipo||''); sub.textContent=(l.modelo||'')+' · '+dN(dQ(l))+' em estoque';
+    body.innerHTML='<div class="d-radio" style="margin-bottom:10px"><label><input type="radio" name="nvOp" value="Remessa" checked> 📤 Remessa</label><label><input type="radio" name="nvOp" value="Troca"> 🔄 Troca</label></div>'+
+      '<div class="d-fgrid">'+
+      '<div class="d-fld" style="grid-column:1 / -1"><label>Cliente</label><input id="nvCli" placeholder="Ex: Padaria do João" autocomplete="off"></div>'+
+      '<div class="d-fld"><label>Data de saída</label><input id="nvSData" type="date" value="'+dIsoHoje()+'"></div>'+
+      '<div class="d-fld"><label>NF de saída</label><input id="nvSNf" placeholder="Ex: 005678" autocomplete="off"></div>'+
+      '<div class="d-fld"><label>Quantidade que sai (de '+dQ(l)+')</label><input id="nvSQtd" type="number" min="1" max="'+dQ(l)+'" step="1" value="1" oninput="dNovQtdMudou()"></div></div>'+
+      '<div style="margin-top:12px" id="nvPats"></div>'+
+      (sp?'':'<div class="d-mut" style="font-size:11.5px;margin-top:8px">Cada unidade que sai ganha o seu número de patrimônio e passa a aparecer nas Saídas e no Histórico com a etiqueta NOVO.</div>');
+    foot.innerHTML='<button class="d-btn d-ghost" onclick="dNovAbrir(\''+esc(l.firestoreId)+'\')">Voltar</button><button class="d-btn" id="nvBtn" onclick="dNovSalvarSaida()">🚚 Confirmar saída</button>';
+    dNovQtdMudou();
+    setTimeout(function(){ var c=document.getElementById('nvCli'); if(c) c.focus(); },50);
+    return;
+  }
+  if(novModo==='corrigir'){
+    tit.textContent='Corrigir lote · '+(l.tipo||''); sub.textContent='Fica registrado no histórico do lote, com seu nome e a hora';
+    body.innerHTML='<div class="d-fgrid">'+
+      '<div class="d-fld"><label>Modelo</label><input id="nvMod" list="nvMods" value="'+esc(l.modelo||'')+'" autocomplete="off"><datalist id="nvMods">'+novModelos(l.tipo).map(function(m){ return '<option value="'+esc(m)+'">'; }).join('')+'</datalist></div>'+
+      '<div class="d-fld"><label>Quantidade em estoque</label><input id="nvQtd" type="number" min="0" step="1" value="'+dQ(l)+'"></div>'+
+      '<div class="d-fld"><label>Fornecedor</label><input id="nvForn" value="'+esc(l.fornecedor||'')+'" autocomplete="off"></div>'+
+      '<div class="d-fld"><label>NF de compra</label><input id="nvNf" value="'+esc(l.nfCompra||'')+'" autocomplete="off"></div>'+
+      '<div class="d-fld" style="grid-column:1 / -1"><label>Observação</label><textarea id="nvObs" style="min-height:60px">'+esc(l.obs||'')+'</textarea></div>'+
+      '<div class="d-fld" style="grid-column:1 / -1"><label>Motivo da correção (obrigatório se mudar a quantidade)</label><input id="nvMot" placeholder="Ex.: contagem errada, 1 veio com defeito e voltou ao fornecedor" autocomplete="off"></div></div>';
+    foot.innerHTML=(ehAdmin() && (l.quantidadeRecebida||dQ(l))===dQ(l)?'<button class="d-btn d-sm d-danger" style="margin-right:auto" onclick="dNovExcluir()">🗑 Excluir lote</button>':'')+
+      '<button class="d-btn d-ghost" onclick="dNovAbrir(\''+esc(l.firestoreId)+'\')">Cancelar</button><button class="d-btn" id="nvBtn" onclick="dNovSalvarCorrecao()">Salvar</button>';
+    return;
+  }
+  /* ver o lote */
+  tit.innerHTML=dTipoTxt(l.tipo)+' · '+esc(l.modelo||'')+'<span class="d-tag-novo">NOVO</span>';
+  sub.textContent=dN(dQ(l))+' em estoque de '+dN(l.quantidadeRecebida||dQ(l))+' recebido(s)';
+  var dd=function(k,v){ return '<dt>'+k+'</dt><dd>'+v+'</dd>'; };
+  var saidas=novSaiu().filter(function(e){ return e.loteNovoId===l.firestoreId; });
+  var hi=(l.historico||[]).slice().reverse();
+  body.innerHTML='<div class="d-grid d-g2" style="align-items:start"><div class="d-box"><div class="d-boxtit">Lote</div><dl class="d-dl">'+
+      dd('Tipo',dTipoTxt(l.tipo))+dd('Modelo',esc(l.modelo||'—'))+dd('Em estoque','<b class="num">'+dN(dQ(l))+'</b>')+dd('Recebidos','<span class="num">'+dN(l.quantidadeRecebida||dQ(l))+'</span>')+
+      dd('Chegada',esc(l.dataEntrada||'—'))+dd('Fornecedor',esc(l.fornecedor||'—'))+dd('NF compra','<span class="num">'+esc(l.nfCompra||'—')+'</span>')+
+      dd('Lançado por',esc(l.criadoNome||l.criadoPor||'—'))+(l.obs?dd('Observação',esc(l.obs)):'')+'</dl></div>'+
+    '<div class="d-box"><div class="d-boxtit">Já saíram deste lote ('+dN(dSoma(saidas))+')</div>'+
+      (saidas.length?saidas.map(function(e){ return '<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><b class="num">'+esc(e.patrimonio||(dQ(e)+' un.'))+'</b> · '+esc(e.cliente||'—')+' <span class="d-mut">· '+esc(e.dataSaida||'')+(e.nfSaida?' · NF '+esc(e.nfSaida):'')+'</span></div>'; }).join('')
+        :'<div class="d-mut" style="font-size:13px">Nenhuma saída ainda.</div>')+'</div></div>'+
+    '<div class="d-box" style="margin-top:14px"><div class="d-boxtit">Histórico</div>'+(hi.length?'<div class="d-tl">'+hi.map(function(h){ return '<div class="d-tli"><div class="a">'+esc(h.acao||'')+'</div><div class="w">'+esc(h.data||'')+(h.hora?' às '+esc(h.hora):'')+(h.obs?' · '+esc(h.obs):'')+'</div></div>'; }).join('')+'</div>':'<div class="d-mut" style="font-size:13px">Sem histórico.</div>')+'</div>';
+  foot.innerHTML=(podeEscrever()?'<button class="d-btn d-ghost" style="margin-right:auto" onclick="dNovCorrigir()">✎ Corrigir lote</button>':'')+
+    '<button class="d-btn d-ghost" onclick="dNovFechar()">Fechar</button>'+(podeEscrever()&&dQ(l)>0?'<button class="d-btn" onclick="dNovSaida(\''+esc(l.firestoreId)+'\')">🚚 Registrar saída</button>':'');
+}
+
+/* ---------- gravações ---------- */
+function novBtn(t){ var b=document.getElementById('nvBtn'); if(b){ b.disabled=!!t; if(t) b.textContent=t; } }
+function dNovSalvarEntrada(){
+  if(!podeEscrever()){ alert('Você não tem permissão para esta ação.'); return; }
+  var g=function(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+  var t=g('nvTipo'), mod=g('nvMod').toUpperCase(), q=parseInt(g('nvQtd'),10), dataRaw=g('nvData'), forn=g('nvForn'), nf=g('nvNf'), obs=g('nvObs');
+  if(!t){ alert('Escolha o tipo.'); return; }
+  if(!mod){ alert('Informe o modelo.'); return; }
+  if(!(q>0) || String(q)!==g('nvQtd')){ alert('Informe a quantidade recebida (número inteiro, 1 ou mais).'); return; }
+  if(!dataRaw){ alert('Informe a data de chegada.'); return; }
+  if(!nf){ alert('Informe a NF de compra.'); return; }
+  var data=dBRdeIso(dataRaw), nome=scNome();
+  novBtn('Salvando…');
+  addDoc(collection(db,'equipNovos'),{
+    tipo:t, modelo:mod, quantidade:q, quantidadeRecebida:q, fornecedor:forn, nfCompra:nf, obs:obs,
+    dataEntrada:data, status:'estoque', criadoPor:sessaoEmail, criadoNome:nome, criadoEm:Date.now(),
+    historico:[{acao:'Entrada de novos',data:data,hora:agora(),obs:q+' un. · NF compra '+nf+(forn?' · '+forn:'')+' · por '+nome}]
+  }).then(function(){ dToast('Entrada registrada: '+q+'× '+t+' novo'+(q>1?'s':'')); dNovFechar(); })
+    .catch(function(e){ console.error(e); novBtn(''); var b=document.getElementById('nvBtn'); if(b) b.textContent='Registrar entrada ✓';
+      dToast(e.code==='permission-denied'?'Sem permissão para gravar (a regra "equipNovos" já foi publicada no Firestore?).':'Erro ao registrar: '+(e.code||e.message), true); });
+}
+function dNovSalvarSaida(){
+  if(!podeEscrever()){ alert('Você não tem permissão para esta ação.'); return; }
+  var l=novLote(novId); if(!l) return;
+  var g=function(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+  var cli=g('nvCli'), dataRaw=g('nvSData'), nf=g('nvSNf'), q=parseInt(g('nvSQtd'),10), r=document.querySelector('input[name="nvOp"]:checked'), op=r?r.value:'Remessa';
+  if(!cli){ alert('Informe o cliente.'); return; }
+  if(!dataRaw){ alert('Informe a data de saída.'); return; }
+  if(!nf){ alert('Informe a NF de saída.'); return; }
+  if(!(q>0) || String(q)!==g('nvSQtd')){ alert('Informe a quantidade que sai (número inteiro, 1 ou mais).'); return; }
+  if(q>dQ(l)){ alert('O lote tem só '+dQ(l)+' em estoque.'); return; }
+  var sp=novSemPat(l.tipo), pats=[];
+  if(!sp){
+    pats=Array.prototype.map.call(document.querySelectorAll('#nvPats .nv-pat'), function(i){ return String(i.value||'').trim().toUpperCase(); });
+    if(pats.length!==q || pats.some(function(p){ return !p; })){ alert('Informe o patrimônio de cada unidade que sai.'); return; }
+    var rep=pats.filter(function(p,i){ return pats.indexOf(p)!==i; });
+    if(rep.length){ alert('Patrimônio repetido: '+rep[0]+'.'); return; }
+    var ja=pats.filter(function(p){ return equipamentosEstoque.some(function(e){ return String(e.patrimonio||'').trim().toUpperCase()===p; }); });
+    if(ja.length && !confirm('Já existe(m) registro(s) no app com o patrimônio '+ja.join(', ')+'.\nUsar mesmo assim?')) return;
+  }
+  var resta=dQ(l)-q;
+  if(!confirm('Confirmar '+op.toLowerCase()+' de '+q+'× '+l.tipo+' novo'+(q>1?'s':'')+' para '+cli+' com NF '+nf+'?'+(sp?'':'\nPatrimônio: '+pats.join(', '))+'\nRestam '+resta+' em estoque.')) return;
+  var data=dBRdeIso(dataRaw), hora=agora(), nome=scNome(), agoraMs=Date.now();
+  var lote=writeBatch(db);
+  var base={ tipo:l.tipo, modelo:l.modelo, novo:true, loteNovoId:l.firestoreId, fornecedor:l.fornecedor||'',
+    dataEntrada:l.dataEntrada, nfEntrada:l.nfCompra||'', problema:'Equipamento NOVO', status:'saiu',
+    servicos:[], obsServico:'', dataConclusao:null, dataSaida:data, nfSaida:nf, tipoSaida:op, cliente:cli,
+    timestamp:agoraMs, hora:hora };
+  var hist=function(extra){ return [{acao:'Entrada de novo (estoque de novos)',data:l.dataEntrada||'',hora:'',obs:'NF compra '+(l.nfCompra||'—')+(l.fornecedor?' · '+l.fornecedor:'')},
+    {acao:'Saída registrada ('+op+') · NOVO',data:data,hora:hora,obs:'Cliente: '+cli+' · NF Saída: '+nf+extra+' · por '+nome}]; };
+  if(sp) lote.set(doc(collection(db,'equipamentosEstoque')), Object.assign({}, base, { patrimonio:null, quantidade:q, historico:hist(' · Quantidade: '+q) }));
+  else pats.forEach(function(p){ lote.set(doc(collection(db,'equipamentosEstoque')), Object.assign({}, base, { patrimonio:p, quantidade:1, historico:hist(' · Patrimônio: '+p) })); });
+  lote.update(doc(db,'equipNovos',l.firestoreId), { quantidade:resta, status:resta>0?'estoque':'zerado',
+    historico:(l.historico||[]).concat([{acao:'Saída ('+op+')',data:data,hora:hora,obs:q+' un. → '+cli+' · NF '+nf+(sp?'':' · Pat. '+pats.join(', '))+' · restam '+resta+' · por '+nome}]) });
+  novBtn('Salvando…');
+  lote.commit().then(function(){ dToast('Saída registrada: '+q+'× '+l.tipo+' novo'+(q>1?'s':'')+(resta?' · restam '+resta:' · lote zerado')); dNovFechar(); })
+    .catch(function(e){ console.error(e); var b=document.getElementById('nvBtn'); if(b){ b.disabled=false; b.textContent='🚚 Confirmar saída'; }
+      dToast(e.code==='permission-denied'?'Sem permissão para gravar (a regra "equipNovos" já foi publicada no Firestore?).':'Erro ao registrar a saída: '+(e.code||e.message), true); });
+}
+function dNovSalvarCorrecao(){
+  if(!podeEscrever()){ alert('Você não tem permissão para esta ação.'); return; }
+  var l=novLote(novId); if(!l) return;
+  var g=function(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+  var mod=g('nvMod').toUpperCase(), q=parseInt(g('nvQtd'),10), forn=g('nvForn'), nf=g('nvNf'), obs=g('nvObs'), mot=g('nvMot');
+  if(!mod){ alert('Informe o modelo.'); return; }
+  if(!(q>=0) || String(q)!==g('nvQtd')){ alert('Informe a quantidade (número inteiro).'); return; }
+  var mud=[];
+  if(mod!==(l.modelo||'')) mud.push('modelo: '+(l.modelo||'—')+' → '+mod);
+  if(q!==dQ(l)) mud.push('quantidade: '+dQ(l)+' → '+q);
+  if(forn!==(l.fornecedor||'')) mud.push('fornecedor: '+(forn||'—'));
+  if(nf!==(l.nfCompra||'')) mud.push('NF compra: '+(nf||'—'));
+  if(obs!==(l.obs||'')) mud.push('observação');
+  if(!mud.length){ dToast('Nada mudou.'); dNovAbrir(l.firestoreId); return; }
+  if(q!==dQ(l) && !mot){ alert('Mudou a quantidade: escreva o motivo da correção.'); return; }
+  var upd={ modelo:mod, quantidade:q, fornecedor:forn, nfCompra:nf, obs:obs, status:q>0?'estoque':'zerado',
+    quantidadeRecebida:Math.max(l.quantidadeRecebida||dQ(l), q),
+    historico:(l.historico||[]).concat([{acao:'Lote corrigido',data:dBRdeIso(dIsoHoje()),hora:agora(),obs:mud.join(' · ')+(mot?' · motivo: '+mot:'')+' · por '+scNome()}]) };
+  novBtn('Salvando…');
+  updateDoc(doc(db,'equipNovos',l.firestoreId), upd).then(function(){ dToast('Lote corrigido'); if(q>0) dNovAbrir(l.firestoreId); else dNovFechar(); })
+    .catch(function(e){ console.error(e); var b=document.getElementById('nvBtn'); if(b){ b.disabled=false; b.textContent='Salvar'; } dToast('Erro ao salvar: '+(e.code||e.message), true); });
+}
+function dNovExcluir(){
+  var l=novLote(novId); if(!l || !ehAdmin()) return;
+  if(!confirm('Excluir de vez este lote ('+dQ(l)+'× '+l.tipo+' '+(l.modelo||'')+')?\nSó para lançamento errado; não dá para desfazer.')) return;
+  deleteDoc(doc(db,'equipNovos',l.firestoreId)).then(function(){ dToast('Lote excluído'); dNovFechar(); })
+    .catch(function(e){ console.error(e); dToast('Não foi possível excluir: '+(e.code||e.message), true); });
+}
+Object.assign(window,{ dRenderNovos:dRenderNovos, novSitSet:novSitSet, novTipoCard:novTipoCard, dNovEntrada:dNovEntrada, dNovAbrir:dNovAbrir, dNovSaida:dNovSaida,
+  dNovCorrigir:dNovCorrigir, dNovFechar:dNovFechar, dNovTipoMudou:dNovTipoMudou, dNovQtdMudou:dNovQtdMudou, dNovSalvarEntrada:dNovSalvarEntrada,
+  dNovSalvarSaida:dNovSalvarSaida, dNovSalvarCorrecao:dNovSalvarCorrecao, dNovExcluir:dNovExcluir });
+
 document.addEventListener('keydown', function(ev){
   if(ev.key!=='Escape') return;
   if(document.getElementById('dMaskSol').classList.contains('on')) dFecharSol();
   else if(document.getElementById('dMaskPres').classList.contains('on')) dFecharPres();
   else if(document.getElementById('dMaskEq').classList.contains('on')) dFecharEq();
   else if(document.getElementById('dMaskEscSai').classList.contains('on')) dFecharEscSai();
+  else if(document.getElementById('dMaskNov').classList.contains('on')) dNovFechar();
 });
 
 Object.assign(window,{dIrAviso:dIrAviso,dToggleAvisos:dToggleAvisos,dNav:dNav,dModo:dModo,dTema:dTema,dPaleta:dPaleta,dTogglePin:dTogglePin,dSetPer:dSetPer,dIrCasa:dIrCasa,
