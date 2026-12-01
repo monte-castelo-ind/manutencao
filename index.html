@@ -3064,7 +3064,9 @@ var dPag = 'painel';
 var dPer = '30d';
 var dEqId = null;          // equipamento aberto na janela
 var dEqServ = null;        // serviços marcados na janela, ainda não salvos
-var dSort = { casa:{k:'st',dir:1}, saidas:{k:'saida',dir:-1}, hist:{k:'entrada',dir:-1}, pres:{k:'data',dir:-1} };
+var dSort = { casa:{k:'st',dir:1}, saidas:{k:'saida',dir:-1}, hist:{k:'entrada',dir:-1}, pres:{k:'data',dir:-1},
+  novos:{k:'chegada',dir:-1}, novsai:{k:'saida',dir:-1}, escsai:{k:'entrada',dir:1}, basemod:{k:'nome',dir:1} };
+/* tabelas sem item aqui (Tipos da Base, Usuários = pendentes no topo, Solicitações) abrem na ordem natural; o clique no cabeçalho cria a ordem. */
 var dBaseTipo = 'Forno';
 var dPresEdit = null;
 var dPresOcs = [];
@@ -3530,40 +3532,59 @@ function dIrCasa(st,tipo){
 // cols: {k, t, r(alinhar à direita), s(valor de ordenação), h(html), c(texto da planilha)}
 var D_LIM={}; window.D_LIM=D_LIM;
 function dTabela(tab, cols, rows, foot){
-  var o=dSort[tab], lim=D_LIM[tab]||150, total=rows.length;
-  if(o){ var col=cols.filter(function(c){return c.k===o.k;})[0];
-    if(col){ rows=rows.slice().sort(function(a,b){ var x=col.s(a), y=col.s(b);
-      if(typeof x==='string'||typeof y==='string'){ return String(x).localeCompare(String(y),'pt-BR')*o.dir; }
-      return ((x>y)-(x<y))*o.dir; }); } }
-  var th=cols.map(function(c){ var on=o&&o.k===c.k;
-    return '<th class="'+(c.r?'r ':'')+(c.s?'srt ':'')+(on?'on':'')+'"'+(c.s?' onclick="dOrd(\''+tab+'\',\''+c.k+'\')"':'')+'>'+c.t+(on?(o.dir>0?' ↑':' ↓'):'')+'</th>'; }).join('');
+  var lim=D_LIM[tab]||150, total=rows.length;
+  rows=dOrdenar(tab, cols, rows);
   var tb=rows.slice(0,lim).map(function(e){ return '<tr class="clk" onclick="dAbrirEq(\''+esc(e.firestoreId)+'\')">'+cols.map(function(c){ return '<td class="'+(c.r?'r':'')+'">'+c.h(e)+'</td>'; }).join('')+'</tr>'; }).join('');
   if(!rows.length) return '<div class="d-empty">Nenhum registro com esses filtros.</div>';
   var mais=total>lim?'<div class="d-mais"><button class="d-btn d-ghost" onclick="D_LIM[\''+tab+'\']='+(lim+150)+';dRender()">Mostrar mais ('+dN(total-lim)+')</button></div>':'';
-  return '<table><thead><tr>'+th+'</tr></thead><tbody>'+tb+'</tbody></table>'+mais+(foot?'<div class="d-tfoot">'+foot+'</div>':'');
+  return '<table>'+dThead(tab, cols)+'<tbody>'+tb+'</tbody></table>'+mais+(foot?'<div class="d-tfoot">'+foot+'</div>':'');
 }
-function dOrd(tab,k){ var o=dSort[tab]; if(o.k===k) o.dir=-o.dir; else { o.k=k; o.dir=1; } dRender(); }
+/* ---- ordenação pelo cabeçalho (vale para todas as tabelas) ----
+   s(linha) devolve o VALOR de ordenação: número para data/quantidade, texto
+   para nome. Vazio (null, '', NaN) vai sempre para o fim, nos dois sentidos.
+   Texto compara em português e com números no lugar certo (NF 45 antes de 123). */
+function dVazio(v){ return v==null || v==='' || (typeof v==='number' && isNaN(v)); }
+function dCmp(x, y, dir){
+  var vx=dVazio(x), vy=dVazio(y);
+  if(vx||vy) return vx===vy?0:(vx?1:-1);
+  if(typeof x==='number' && typeof y==='number') return ((x>y)-(x<y))*dir;
+  return String(x).localeCompare(String(y),'pt-BR',{numeric:true, sensitivity:'base'})*dir;
+}
+function dOrdenar(tab, cols, rows){
+  var o=dSort[tab]; if(!o) return rows;
+  var col=cols.filter(function(c){ return c.k===o.k; })[0]; if(!col||!col.s) return rows;
+  return rows.slice().sort(function(a,b){ return dCmp(col.s(a), col.s(b), o.dir); });
+}
+function dThead(tab, cols){
+  var o=dSort[tab];
+  return '<thead><tr>'+cols.map(function(c){ var on=o&&o.k===c.k;
+    return '<th class="'+(c.r?'r ':'')+(c.s?'srt ':'')+(on?'on':'')+'"'+(c.s?' title="Ordenar por '+esc(String(c.t).replace(/<[^>]*>/g,''))+'" onclick="dOrd(\''+tab+'\',\''+c.k+'\')"':'')+'>'+c.t+(on?(o.dir>0?' ↑':' ↓'):'')+'</th>'; }).join('')+'</tr></thead>';
+}
+var D_ORD_FN={ escsai:function(){ dRenderEscSai(); } };
+function dOrd(tab,k){ var o=dSort[tab]; if(!o) dSort[tab]={k:k,dir:1}; else if(o.k===k) o.dir=-o.dir; else { o.k=k; o.dir=1; }
+  if(D_ORD_FN[tab]) D_ORD_FN[tab](); else dRender(); }
+function dTsN(br){ var d=parseBR(br); return d? d.getTime() : null; }
 
 function dBusca(e){ return [e.tipo,e.modelo,e.descricao,e.patrimonio,e.nfEntrada,e.nfSaida,e.cliente,e.problema,(e.servicos||[]).join(' ')].join(' ').toLowerCase(); }
 var D_COLS = {
   st:     {k:'st', t:'Status', s:function(e){ return D_ST_ORD[e.status]!=null?D_ST_ORD[e.status]:9; }, h:function(e){ return dPill(e.status); }, c:function(e){ return (D_ST[e.status]||[e.status])[0]; }},
   tipo:   {k:'tipo', t:'Tipo', s:function(e){ return e.tipo||''; }, h:function(e){ return dTipoTxt(e.tipo)+(e.novo?'<span class="d-tag-novo">NOVO</span>':''); }, c:function(e){ return (e.tipo||'')+(e.novo?' (novo)':''); }},
-  modelo: {k:'modelo', t:'Modelo', s:function(e){ return e.modelo||''; }, h:function(e){ return '<div class="d-nm">'+esc(e.modelo||e.descricao||'—')+'</div>'; }, c:function(e){ return e.modelo||e.descricao||''; }},
+  modelo: {k:'modelo', t:'Modelo', s:function(e){ return e.modelo||e.descricao||''; }, h:function(e){ return '<div class="d-nm">'+esc(e.modelo||e.descricao||'—')+'</div>'; }, c:function(e){ return e.modelo||e.descricao||''; }},
   pat:    {k:'pat', t:'Patrimônio', s:function(e){ return e.patrimonio||''; }, h:function(e){ return '<span class="num">'+dPatTxt(e)+'</span>'; }, c:function(e){ return e.patrimonio||''; }},
   qtd:    {k:'qtd', t:'Qtd', r:1, s:function(e){ return dQ(e); }, h:function(e){ return '<span class="num">'+dQ(e)+'</span>'; }, c:function(e){ return dQ(e); }},
-  entrada:{k:'entrada', t:'Entrada', s:function(e){ return dTs(e.dataEntrada)||e.timestamp||0; }, h:function(e){ return '<span class="num">'+esc(e.dataEntrada||'—')+'</span>'; }, c:function(e){ return e.dataEntrada||''; }},
-  dias:   {k:'dias', t:'Dias em casa', r:1, s:function(e){ return dDias(parseBR(e.dataEntrada))||0; },
+  entrada:{k:'entrada', t:'Entrada', s:function(e){ return dTsN(e.dataEntrada)||e.timestamp||null; }, h:function(e){ return '<span class="num">'+esc(e.dataEntrada||'—')+'</span>'; }, c:function(e){ return e.dataEntrada||''; }},
+  dias:   {k:'dias', t:'Dias em casa', r:1, s:function(e){ return dDias(parseBR(e.dataEntrada)); },
            h:function(e){ var d=dDias(parseBR(e.dataEntrada)); if(d==null) return '—'; var cor=(e.status==='concluido')?'var(--muted)':(d>=15?'var(--red)':(d>=7?'var(--amber)':'var(--text)')); return '<span class="num" style="color:'+cor+';font-weight:600">'+d+'</span>'; },
            c:function(e){ var d=dDias(parseBR(e.dataEntrada)); return d==null?'':d; }},
-  conc:   {k:'conc', t:'Conclusão', s:function(e){ var d=dataConclusaoDe(e); return d?d.getTime():0; }, h:function(e){ return '<span class="num">'+esc(e.dataConclusao||'—')+'</span>'; }, c:function(e){ return e.dataConclusao||''; }},
-  saida:  {k:'saida', t:'Saída', s:function(e){ return dTs(e.dataSaida); }, h:function(e){ return '<span class="num">'+esc(e.dataSaida||'—')+'</span>'; }, c:function(e){ return e.dataSaida||''; }},
-  oper:   {k:'oper', t:'Operação', s:function(e){ return e.tipoSaida||''; }, h:function(e){ return e.status!=='saiu'?'—':(e.tipoSaida==='Troca'?'🔄 Troca':'📤 Remessa'); }, c:function(e){ return e.status==='saiu'?(e.tipoSaida||'Remessa'):''; }},
+  conc:   {k:'conc', t:'Conclusão', s:function(e){ var d=dataConclusaoDe(e); return d?d.getTime():null; }, h:function(e){ return '<span class="num">'+esc(e.dataConclusao||'—')+'</span>'; }, c:function(e){ return e.dataConclusao||''; }},
+  saida:  {k:'saida', t:'Saída', s:function(e){ return dTsN(e.dataSaida); }, h:function(e){ return '<span class="num">'+esc(e.dataSaida||'—')+'</span>'; }, c:function(e){ return e.dataSaida||''; }},
+  oper:   {k:'oper', t:'Operação', s:function(e){ return e.status!=='saiu'?null:(e.tipoSaida||'Remessa'); }, h:function(e){ return e.status!=='saiu'?'—':(e.tipoSaida==='Troca'?'🔄 Troca':'📤 Remessa'); }, c:function(e){ return e.status==='saiu'?(e.tipoSaida||'Remessa'):''; }},
   cliente:{k:'cliente', t:'Cliente', s:function(e){ return (e.cliente||'').toUpperCase(); }, h:function(e){ return '<div class="d-nm" style="max-width:220px">'+esc(e.cliente||'—')+'</div>'; }, c:function(e){ return e.cliente||''; }},
   nfe:    {k:'nfe', t:'NF entrada', s:function(e){ return e.nfEntrada||''; }, h:function(e){ return '<span class="num">'+esc(e.nfEntrada||'—')+'</span>'; }, c:function(e){ return e.nfEntrada||''; }},
   nfs:    {k:'nfs', t:'NF saída', s:function(e){ return e.nfSaida||''; }, h:function(e){ return '<span class="num">'+esc(e.nfSaida||'—')+'</span>'; }, c:function(e){ return e.nfSaida||''; }},
-  ofic:   {k:'ofic', t:'Dias na oficina', r:1, s:function(e){ return dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida))||0; }, h:function(e){ var d=dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); return '<span class="num">'+(d==null?'—':d)+'</span>'; }, c:function(e){ var d=dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); return d==null?'':d; }},
-  serv:   {k:'serv', t:'Serviços', h:function(e){ var s=e.servicos||[]; return s.length? '<div class="d-nm" style="max-width:200px">'+esc(s.join(', '))+'</div>' : '<span class="d-mut">—</span>'; }, c:function(e){ return (e.servicos||[]).join(', '); }},
-  prob:   {k:'prob', t:'Problema na entrada', h:function(e){ return '<div class="d-nm d-mut" style="max-width:260px">'+esc(e.problema||'')+'</div>'; }, c:function(e){ return e.problema||''; }}
+  ofic:   {k:'ofic', t:'Dias na oficina', r:1, s:function(e){ return dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); }, h:function(e){ var d=dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); return '<span class="num">'+(d==null?'—':d)+'</span>'; }, c:function(e){ var d=dDias(parseBR(e.dataEntrada),parseBR(e.dataSaida)); return d==null?'':d; }},
+  serv:   {k:'serv', t:'Serviços', s:function(e){ return (e.servicos||[]).join(', '); }, h:function(e){ var s=e.servicos||[]; return s.length? '<div class="d-nm" style="max-width:200px">'+esc(s.join(', '))+'</div>' : '<span class="d-mut">—</span>'; }, c:function(e){ return (e.servicos||[]).join(', '); }},
+  prob:   {k:'prob', t:'Problema na entrada', s:function(e){ return e.problema||''; }, h:function(e){ return '<div class="d-nm d-mut" style="max-width:260px">'+esc(e.problema||'')+'</div>'; }, c:function(e){ return e.problema||''; }}
 };
 function dCols(lista){ return lista.map(function(k){ return D_COLS[k]; }); }
 var D_COLS_CASA = ['st','tipo','modelo','pat','qtd','entrada','dias','nfe','serv','prob'];
@@ -3839,12 +3860,15 @@ function dRenderEscSai(){
   var prontos=equipamentosEstoque.filter(function(e){ return e.status==='concluido'; });
   var naOfic=equipamentosEstoque.filter(function(e){ return e.status==='aguardando'||e.status==='andamento'; });
   var l=prontos.filter(function(e){ return !q || ((e.tipo||'')+' '+(e.modelo||'')+' '+(e.descricao||'')+' '+(e.patrimonio||'')+' '+(e.nfEntrada||'')).toLowerCase().indexOf(q)>=0; });
-  l.sort(function(a,b){ return (parseBR(a.dataEntrada)||0)-(parseBR(b.dataEntrada)||0); });
   var nPr=prontos.reduce(function(t,e){ return t+dQ(e); },0), nOf=naOfic.reduce(function(t,e){ return t+dQ(e); },0);
   document.getElementById('dEscSaiRod').textContent=nPr+' un. pronta(s) para sair'+(nOf?' · '+nOf+' un. ainda em manutenção (marque como pronto para aparecer aqui)':'');
   if(!prontos.length){ el.innerHTML='<div class="d-empty">Nenhum equipamento pronto na oficina. Marque como pronto em "Em casa" para poder registrar a saída.</div>'; return; }
   if(!l.length){ el.innerHTML='<div class="d-empty">Nada encontrado com essa busca.</div>'; return; }
-  el.innerHTML='<table><thead><tr><th>Tipo</th><th>Modelo</th><th>Patrimônio / qtd</th><th>Entrada</th><th>NF entrada</th></tr></thead><tbody>'
+  var cols=[{k:'tipo',t:'Tipo',s:function(e){ return e.tipo||''; }}, {k:'modelo',t:'Modelo',s:function(e){ return e.modelo||e.descricao||''; }},
+    {k:'pat',t:'Patrimônio / qtd',s:function(e){ return e.patrimonio||null; }}, {k:'entrada',t:'Entrada',s:function(e){ return dTsN(e.dataEntrada); }},
+    {k:'nfe',t:'NF entrada',s:function(e){ return e.nfEntrada||''; }}];
+  l=dOrdenar('escsai', cols, l);
+  el.innerHTML='<table>'+dThead('escsai', cols)+'<tbody>'
     +l.map(function(e){ var d=dDias(parseBR(e.dataEntrada));
       return '<tr class="clk" onclick="dEscolherSai(\''+esc(e.firestoreId)+'\')">'
         +'<td>'+dTipoTxt(e.tipo)+'</td><td>'+esc(e.modelo||e.descricao||'')+'</td>'
@@ -3936,14 +3960,18 @@ function dSalvarEntrada(){
 // =================== BASE DE EQUIPAMENTOS ===================
 function dRenderBase(){
   var qtdReg=function(t,nome){ return equipamentosEstoque.filter(function(e){ return e.tipo===t && (nome==null || e.modelo===nome); }).length; };
-  document.getElementById('dBaseTipos').innerHTML='<table><thead><tr><th>Tipo</th><th class="r">Modelos</th><th class="r">Registros</th></tr></thead><tbody>'+
-    D_TIPOS.map(function(t){ var n=equipamentosBase.filter(function(m){ return m.tipo===t; }).length;
+  var cT=[{k:'tipo',t:'Tipo',s:function(t){ return t; }}, {k:'mods',t:'Modelos',r:1,s:function(t){ return equipamentosBase.filter(function(m){ return m.tipo===t; }).length; }},
+    {k:'regs',t:'Registros',r:1,s:function(t){ return qtdReg(t); }}];
+  document.getElementById('dBaseTipos').innerHTML='<table>'+dThead('basetipos', cT)+'<tbody>'+
+    dOrdenar('basetipos', cT, D_TIPOS).map(function(t){ var n=equipamentosBase.filter(function(m){ return m.tipo===t; }).length;
       return '<tr class="clk" onclick="dBaseTipo=\''+esc(t).replace(/'/g,"\\'")+'\';dRenderBase()" style="'+(t===dBaseTipo?'background:var(--side-active)':'')+'"><td style="'+(t===dBaseTipo?'color:var(--side-active-text);font-weight:600':'')+'">'+dTipoTxt(t)+'</td><td class="r num">'+n+'</td><td class="r num d-mut">'+qtdReg(t)+'</td></tr>'; }).join('')+'</tbody></table>';
-  var mods=equipamentosBase.filter(function(m){ return m.tipo===dBaseTipo; }).sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome),'pt-BR'); });
+  var cM=[{k:'nome',t:'Modelo',s:function(m){ return m.nome||''; }}, {k:'obs',t:'Observação',s:function(m){ return m.obs||''; }},
+    {k:'regs',t:'Registros',r:1,s:function(m){ return qtdReg(m.tipo,m.nome); }}, {k:'acao',t:''}];
+  var mods=dOrdenar('basemod', cM, equipamentosBase.filter(function(m){ return m.tipo===dBaseTipo; }));
   document.getElementById('dBaseTit').innerHTML=dTipoTxt(dBaseTipo);
   document.getElementById('dBaseSub').textContent=mods.length+' modelo(s) cadastrado(s)';
   document.getElementById('dBaseLista').innerHTML = !mods.length? '<div class="d-empty">Nenhum modelo cadastrado para '+esc(dBaseTipo)+'.</div>' :
-    '<div class="d-tw" style="box-shadow:none"><table><thead><tr><th>Modelo</th><th>Observação</th><th class="r">Registros</th><th></th></tr></thead><tbody>'+
+    '<div class="d-tw" style="box-shadow:none"><table>'+dThead('basemod', cM)+'<tbody>'+
     mods.map(function(m){ return '<tr><td style="font-weight:600">'+esc(m.nome)+'</td><td class="d-mut">'+esc(m.obs||'—')+'</td><td class="r num">'+qtdReg(m.tipo,m.nome)+'</td>'+
       '<td class="r"><button class="d-btn d-sm d-danger" onclick="dExcluirModelo(\''+esc(m.firestoreId)+'\')">Excluir</button></td></tr>'; }).join('')+'</tbody></table></div>';
 }
@@ -3981,8 +4009,14 @@ function dRenderPres(){
     k('Faltas · 30 dias', cont(ult30,'Faltou'),'','ocorrências lançadas','var(--red)')+
     k('Saídas mais cedo · 30 dias', cont(ult30,'Saiu mais cedo'),'','ocorrências lançadas','var(--amber)');
   if(!ord.length){ document.getElementById('dPresTab').innerHTML='<div class="d-empty">Nenhum registro de presença ainda.</div>'; return; }
-  document.getElementById('dPresTab').innerHTML='<table><thead><tr><th>Data</th><th class="r">Escalados</th><th class="r">Presentes</th><th class="r">%</th><th class="r">Faltas</th><th class="r">Saídas cedo</th><th>Ocorrências</th><th>Registrado às</th><th></th></tr></thead><tbody>'+
-    ord.map(function(p){
+  var nOc=function(p,st){ return (p.ocorrencias||[]).filter(function(o){ return o.status===st; }).length; };
+  var cP=[{k:'data',t:'Data',s:function(p){ return dTsN(p.data); }}, {k:'esc',t:'Escalados',r:1,s:function(p){ return Number(p.escalados); }},
+    {k:'pre',t:'Presentes',r:1,s:function(p){ return Number(p.presentes); }},
+    {k:'pct',t:'%',r:1,s:function(p){ return Number(p.escalados)? (Number(p.presentes)||0)/Number(p.escalados) : null; }},
+    {k:'falt',t:'Faltas',r:1,s:function(p){ return nOc(p,'Faltou'); }}, {k:'cedo',t:'Saídas cedo',r:1,s:function(p){ return nOc(p,'Saiu mais cedo'); }},
+    {k:'oc',t:'Ocorrências',s:function(p){ return (p.ocorrencias||[]).length||null; }}, {k:'hora',t:'Registrado às',s:function(p){ return p.hora||''; }}, {k:'acao',t:''}];
+  document.getElementById('dPresTab').innerHTML='<table>'+dThead('pres', cP)+'<tbody>'+
+    dOrdenar('pres', cP, presencas).map(function(p){
       var oc=p.ocorrencias||[], f=oc.filter(function(o){return o.status==='Faltou';}).length, s=oc.filter(function(o){return o.status==='Saiu mais cedo';}).length;
       var pc=dPct(Number(p.presentes)||0, Number(p.escalados)||0);
       return '<tr><td class="num" style="font-weight:600">'+esc(p.data)+'</td><td class="r num">'+esc(p.escalados)+'</td><td class="r num">'+esc(p.presentes)+'</td>'+
@@ -4045,8 +4079,11 @@ function dRenderUsers(){
   var el=document.getElementById('dUsersTab'); if(!el) return;
   if(!ehAdmin()){ el.innerHTML=''; return; }
   if(!usuarios.length){ el.innerHTML='<div class="d-empty">Carregando…</div>'; return; }
-  el.innerHTML='<table><thead><tr><th>Nome</th><th>E-mail</th><th>Situação</th><th>Papel neste app</th><th></th></tr></thead><tbody>'+
-    usuarios.map(function(u){
+  var R_ORD={admin:0, operador:1, leitura:2};
+  var cU=[{k:'nome',t:'Nome',s:function(u){ return u.nome||u.email||u.uid||''; }}, {k:'email',t:'E-mail',s:function(u){ return u.email||''; }},
+    {k:'sit',t:'Situação',s:function(u){ return u.ativo===true?0:1; }}, {k:'papel',t:'Papel neste app',s:function(u){ return R_ORD[u.role]!=null?R_ORD[u.role]:3; }}, {k:'acao',t:''}];
+  el.innerHTML='<table>'+dThead('users', cU)+'<tbody>'+
+    dOrdenar('users', cU, usuarios).map(function(u){
       var eu=u.uid===sessaoUid, at=u.ativo===true;
       return '<tr><td style="font-weight:600">'+esc(u.nome||u.email||u.uid)+(eu?' <span class="d-mut" style="font-weight:400">(você)</span>':'')+'</td>'+
         '<td class="d-mut">'+esc(u.email||'')+'</td>'+
@@ -4113,8 +4150,12 @@ function dRenderNovos(){
   }
   var L=novLotes.filter(function(l){ return (!tp||l.tipo===tp) && (!q||busca([l.tipo,l.modelo,l.fornecedor,l.nfCompra,l.obs])); });
   if(!L.length){ el.innerHTML='<div class="d-empty">'+(novLotes.length?'Nenhum lote com esses filtros.':'Nenhum equipamento novo em estoque. Use "+ Entrada de novos" quando a compra chegar.')+'</div>'; return; }
-  el.innerHTML='<table><thead><tr><th>Tipo</th><th>Modelo</th><th class="r">Em estoque</th><th class="r">Recebidos</th><th>Chegada</th><th class="r">Dias em estoque</th><th>Fornecedor</th><th>NF compra</th><th class="r"></th></tr></thead><tbody>'+
-    L.map(function(l){
+  var cN=[{k:'tipo',t:'Tipo',s:function(l){ return l.tipo||''; }}, {k:'modelo',t:'Modelo',s:function(l){ return l.modelo||''; }},
+    {k:'est',t:'Em estoque',r:1,s:function(l){ return dQ(l); }}, {k:'rec',t:'Recebidos',r:1,s:function(l){ return Number(l.quantidadeRecebida||dQ(l)); }},
+    {k:'chegada',t:'Chegada',s:function(l){ return dTsN(l.dataEntrada)||l.criadoEm||null; }}, {k:'dias',t:'Dias em estoque',r:1,s:function(l){ return dDias(parseBR(l.dataEntrada)); }},
+    {k:'forn',t:'Fornecedor',s:function(l){ return l.fornecedor||''; }}, {k:'nf',t:'NF compra',s:function(l){ return l.nfCompra||''; }}, {k:'acao',t:'',r:1}];
+  el.innerHTML='<table>'+dThead('novos', cN)+'<tbody>'+
+    dOrdenar('novos', cN, L).map(function(l){
       var d=dDias(parseBR(l.dataEntrada));
       return '<tr class="clk" onclick="dNovAbrir(\''+esc(l.firestoreId)+'\')"><td>'+dTipoTxt(l.tipo)+'<span class="d-tag-novo">NOVO</span></td>'+
         '<td><div class="d-nm">'+esc(l.modelo||'—')+'</div>'+(l.obs?'<div class="d-mut" style="font-size:11.5px">'+esc(l.obs)+'</div>':'')+'</td>'+
@@ -4872,8 +4913,15 @@ function dRenderSol(){
   document.getElementById('dSub').textContent=ab+' em aberto · '+scLista.length+' no total';
   if(scErro){ el.innerHTML='<div class="d-empty">'+esc(scErro)+'</div>'; return; }
   if(!l.length){ el.innerHTML='<div class="d-empty">Nenhuma solicitação com esses filtros.</div>'; return; }
-  el.innerHTML='<table><thead><tr><th>Entrega</th><th>Cliente</th><th>Equipamento</th><th class="r">Qtd</th><th>Serviço</th><th>Pedido por</th><th>Situação</th></tr></thead><tbody>'
-    +l.map(function(s){
+  var ST_ORD={autorizacao:0, aberta:1, separacao:2, entregue:3, recusada:4, cancelada:5};
+  var cS=[{k:'ent',t:'Entrega',s:function(s){ return s.dataProgramada?String(s.dataProgramada).slice(0,10):''; }},
+    {k:'cli',t:'Cliente',s:function(s){ return s.cliente||''; }},
+    {k:'eq',t:'Equipamento',s:function(s){ var it=scItensDe(s); return (it.length?it[0].equipamento:s.equipamento)||''; }},
+    {k:'qtd',t:'Qtd',r:1,s:function(s){ return Number(s.quantidade||1); }}, {k:'serv',t:'Serviço',s:function(s){ return scServTxt(s); }},
+    {k:'por',t:'Pedido por',s:function(s){ return s.solicitadoNome||s.solicitadoPor||''; }},
+    {k:'sit',t:'Situação',s:function(s){ return ST_ORD[s.status]!=null?ST_ORD[s.status]:9; }}];
+  el.innerHTML='<table>'+dThead('sol', cS)+'<tbody>'
+    +dOrdenar('sol', cS, l).map(function(s){
       var qd=scQuando(s), atras=/atrasada/.test(qd);
       return '<tr class="clk" onclick="dAbrirSol(\''+s.id+'\')">'
         +'<td><b>'+scDataBR(s.dataProgramada)+'</b>'+(qd?'<div class="d-mut" style="font-size:11.5px'+(atras?';color:var(--red)':'')+'">'+qd+'</div>':'')+'</td>'
