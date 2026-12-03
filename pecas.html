@@ -276,6 +276,12 @@ tr.cp-zero td:nth-child(4){color:var(--red)}
 .pd-nota{font-size:11px;color:var(--amber);margin:-1px 0 4px}
 .ev-falta td{opacity:.55}
 .ev-falta td:last-child{opacity:1}
+.ev-falta td.ev-nm{opacity:1}
+.au-tab td.ev-nm{white-space:normal;min-width:180px}
+.ev-falta td.ev-nm .ev-nome{opacity:.55}
+.ev-para{display:flex;flex-wrap:wrap;align-items:center;gap:6px;white-space:normal;margin-top:5px;font-size:11.5px;color:var(--muted)}
+.ev-para select{width:auto;max-width:100%;min-width:150px;padding:3px 6px;font-size:12px}
+.ev-movido{white-space:normal;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--blue)}
 .ev-nota{font-size:11px;color:var(--amber);margin-top:2px}
 .ev-add{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:9px}
 .ev-add input{width:auto}
@@ -1457,6 +1463,8 @@ function notaItem(it){
     n.push('qtd alterada de '+fmtN(num(it.qtdOriginal),0)+' para '+fmtN(num(it.qtd),0)
       +(it.qtdAlteradaNome?' por '+it.qtdAlteradaNome:'')+(it.qtdAlteradaEm?' em '+dataBR(it.qtdAlteradaEm):''));
   if(it.incluidoEm) n.push('incluído'+(it.incluidoNome?' por '+it.incluidoNome:'')+' em '+dataBR(it.incluidoEm));
+  if(it.movidoPara) n.push('pedida em '+it.movidoPara+(it.movidoNome?' por '+it.movidoNome:'')+(it.movidoEm?' em '+dataBR(it.movidoEm):''));
+  if(it.movidoDe) n.push('veio do pedido de '+it.movidoDe+' (em falta lá)'+(it.movidoNome?' — '+it.movidoNome:'')+(it.movidoEm?', '+dataBR(it.movidoEm):''));
   return n.join(' · ');
 }
 /* Troca de fornecedor pelo financeiro (achou preço melhor): o pedido guarda
@@ -1468,9 +1476,10 @@ function notaForn(p){
 }
 /* texto que vai junto na autorização, para a diretoria ver o que mudou */
 function resumoAlteracoes(itens){
-  var f=[], q=[], inc=[];
+  var f=[], q=[], inc=[], veio=[];
   (itens||[]).forEach(function(it){
-    if(itemFalta(it)) f.push(it.nome);
+    if(it.movidoDe && !itemFalta(it)) veio.push(it.nome+' (de '+it.movidoDe+')');
+    if(itemFalta(it)) f.push(it.nome+(it.movidoPara?' (pedida em '+it.movidoPara+')':''));
     else {
       if(it.qtdOriginal!=null && num(it.qtdOriginal)!==num(it.qtd))
         q.push(it.nome+' de '+fmtN(num(it.qtdOriginal),0)+' para '+fmtN(num(it.qtd),0)+(it.qtdAlteradaNome?' ('+it.qtdAlteradaNome+(it.qtdAlteradaEm?', '+dataBR(it.qtdAlteradaEm):'')+')':''));
@@ -1481,6 +1490,7 @@ function resumoAlteracoes(itens){
   if(f.length) t.push('Em falta no fornecedor (fora desta compra): '+f.join('; ')+'.');
   if(q.length) t.push('Quantidade alterada pelo financeiro: '+q.join('; ')+'.');
   if(inc.length) t.push('Incluído pelo financeiro: '+inc.join('; ')+'.');
+  if(veio.length) t.push('Em falta no outro fornecedor, pedido aqui: '+veio.join('; ')+'.');
   return t.join(' ');
 }
 function pedidoPendente(it){
@@ -1668,11 +1678,13 @@ window.editarValores=function(id){
       + '<td class="r mono">'+(i+1)+'</td>'
       + (fin ? '<td><input type="number" min="1" step="1" class="au-qt" data-i="'+i+'" value="'+qv+'" oninput="recalcAut()" style="width:66px;text-align:right"'+(fl?' disabled':'')+'></td>'
              : '<td class="r mono">'+fmtN(num(it.qtd),0)+'</td>')
-      + '<td>'+esc(it.nome||'')+(i>=nOrig?' <span class="pd-flag">novo</span>':'')+(nota?'<div class="ev-nota">'+esc(nota)+'</div>':'')+'</td>'
+      + '<td class="ev-nm"><span class="ev-nome">'+esc(it.nome||'')+(i>=nOrig?' <span class="pd-flag">novo</span>':'')+(nota?'<div class="ev-nota">'+esc(nota)+'</div>':'')+'</span>'
+      +   (fin && fl && !it.movidoPara ? evParaHtml(it,i) : '')+'</td>'
       + '<td><input type="number" min="0" step="0.01" class="au-pr" data-i="'+i+'" '
       +   'value="'+(pr>0?pr:'')+'" placeholder="0,00" oninput="recalcAut()"'+(fl?' disabled':'')+'></td>'
       + '<td class="r mono au-tot" data-i="'+i+'">'+(pr>0&&!fl?fmtR$(pr*qv,2):'—')+'</td>'
-      + (fin ? '<td style="text-align:center"><input type="checkbox" class="au-fl" data-i="'+i+'"'+(fl?' checked':'')+' onchange="evFalta(this)" title="Em falta no fornecedor"></td>' : '')
+      + (fin ? '<td style="text-align:center"><input type="checkbox" class="au-fl" data-i="'+i+'"'+(fl?' checked':'')+' onchange="evFalta(this)"'
+             + (it.movidoPara?' disabled title="Já pedida em '+esc(it.movidoPara)+' — para desfazer, ajuste o outro pedido"':' title="Em falta no fornecedor"')+'></td>' : '')
       + '</tr>';
   }
   /* guarda o que está digitado na tela antes de redesenhar ou gravar */
@@ -1682,16 +1694,46 @@ window.editarValores=function(id){
       if(q) it._qtd=parseFloat(String(q.value).replace(',','.'));
       if(pr){ var v=parseFloat(String(pr.value||'').replace(',','.')); it._pr=(isFinite(v)&&v>0)?v:0; }
       if(fl) it._falta=fl.checked;
+      var pa=document.querySelector('.au-para[data-i="'+i+'"]');
+      if(pa) it._para=pa.value;
     });
   }
+  /* Peça em falta neste fornecedor: a Simone escolhe em quem pedir. Ao salvar,
+     a peça fica aqui marcada "em falta · pedida em X" e entra num pedido de X
+     (o que já espera o financeiro, ou um novo) — tudo na mesma gravação. */
+  function evOpcoesPara(){
+    var nomes={}, atual=((document.getElementById('ev-forn')||{}).value)||p.fornecedor;
+    (fornecedores||[]).forEach(function(f){ if(f.nome) nomes[f.nome]=1; });
+    (pecas||[]).forEach(function(x){ if(x.fornecedor) nomes[x.fornecedor]=1; });
+    delete nomes[p.fornecedor||'']; delete nomes[atual||''];
+    return Object.keys(nomes).filter(Boolean).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  }
+  function evParaHtml(it,i){
+    var v=it._para||'';
+    return '<div class="ev-para">Pedir em: <select class="au-para" data-i="'+i+'" onchange="evParaMudou(this)">'
+      + '<option value="">— só marcar em falta —</option>'
+      + evOpcoesPara().map(function(n){ return '<option value="'+esc(n)+'"'+(n===v?' selected':'')+'>'+esc(n)+'</option>'; }).join('')
+      + '</select></div>'
+      + (v ? '<div class="ev-movido">↳ '+esc(evDestinoTxt(v))+'</div>' : '');
+  }
+  function evDestino(nomeForn){
+    return (pedidosCompra||[]).filter(function(x){
+      return x.firestoreId!==p.firestoreId && x.fornecedor===nomeForn && statusPedido(x)==='aguardando_fin'; })[0] || null;
+  }
+  function evDestinoTxt(nomeForn){
+    var d=evDestino(nomeForn);
+    return d ? 'entra no pedido de '+dataBR(d.criadoEm)+' (aguardando financeiro)'
+             : 'vira pedido novo (falta pôr o preço)';
+  }
+  window.evParaMudou=function(sel){ evLer(); evPintar(); };
   function evPintar(){
     var tb=document.getElementById('ev-tbody'); if(tb) tb.innerHTML=EV.map(evLinha).join('');
     recalcAut();
   }
   window.evFalta=function(cb){
-    var lin=cb.closest('tr'); lin.classList.toggle('ev-falta', cb.checked);
-    lin.querySelectorAll('.au-qt,.au-pr').forEach(function(x){ x.disabled=cb.checked; });
-    recalcAut();
+    evLer();
+    var it=EV[+cb.getAttribute('data-i')]; if(it && !cb.checked) it._para='';
+    evPintar();
   };
   window.evIncluir=function(){
     var inp=document.getElementById('ev-add-p'), qi=document.getElementById('ev-add-q');
@@ -1776,6 +1818,71 @@ window.editarValores=function(id){
     ok: fin ? 'Salvar e enviar para assinatura' : 'Salvar valores',
     onOk:function(){ return window._evGravar(true); }
   });
+  /* Peças em falta com "Pedir em": marca o item aqui (em falta · pedida em X,
+     quem e quando) e devolve as gravações do outro lado — acrescentar ao
+     pedido de X que ainda espera o financeiro, ou criar um pedido novo de X.
+     ops(lote) entra no MESMO writeBatch do pedido atual: ou as duas pontas
+     ficam gravadas, ou nenhuma (nunca peça "movida" que não chegou ao outro). */
+  function evMovimentos(novos, ts, nm){
+    var vazio={ n:0, aviso:'', ops:function(){} };
+    if(!fin) return vazio;
+    var grupos={}, ordem=[];
+    novos.forEach(function(c,i){
+      var it=EV[i];
+      if(!it || !it._falta || !it._para || c.movidoPara) return;
+      if(!grupos[it._para]){ grupos[it._para]=[]; ordem.push(it._para); }
+      grupos[it._para].push(c);
+    });
+    if(!ordem.length) return vazio;
+    var linhasAv=[], ops=[];
+    ordem.forEach(function(nomeForn){
+      var dest=evDestino(nomeForn);
+      var ref=dest ? doc(dbC,'pecasPedidos',dest.firestoreId) : doc(collection(dbC,'pecasPedidos'));
+      var itensD=dest ? (dest.itens||[]).map(function(x){ var c={}; for(var k in x) c[k]=x[k]; return c; }) : [];
+      grupos[nomeForn].forEach(function(c){
+        var q=num(c.qtd);
+        c.movidoPara=nomeForn; c.movidoParaPedido=ref.id;
+        c.movidoPor=sessaoEmail; c.movidoNome=nm; c.movidoEm=ts;
+        var ja=itensD.filter(function(x){ return x.pecaId && x.pecaId===c.pecaId && !itemFalta(x); })[0];
+        if(ja){
+          /* a peça já estava no pedido de lá: soma, com o rastro de quantidade */
+          if(ja.qtdOriginal==null) ja.qtdOriginal=num(ja.qtd);
+          ja.qtd=num(ja.qtd)+q; ja.qtdAlteradaPor=sessaoEmail; ja.qtdAlteradaNome=nm; ja.qtdAlteradaEm=ts;
+          ja.movidoDe=p.fornecedor||''; ja.movidoDePedido=p.firestoreId; ja.movidoPor=sessaoEmail; ja.movidoNome=nm; ja.movidoEm=ts;
+        } else {
+          itensD.push({ pecaId:c.pecaId||'', codigo:c.codigo||'', nome:c.nome||'', unidade:c.unidade||'un',
+                        qtd:q, recebido:0, obs:c.obs||'', precoUn:0,
+                        movidoDe:p.fornecedor||'', movidoDePedido:p.firestoreId,
+                        movidoPor:sessaoEmail, movidoNome:nm, movidoEm:ts });
+        }
+      });
+      var nomesPecas=grupos[nomeForn].map(function(c){ return '• '+fmtN(num(c.qtd),0)+' '+(c.unidade||'un')+' '+c.nome; }).join('\n');
+      if(dest){
+        var sub=subtotalItens(itensD);
+        ops.push(function(lote){ lote.update(ref, { itens:itensD,
+          valorEstimado:sub+num(dest.frete)+num(dest.ipi),
+          precoEditadoPor:sessaoEmail, precoEditadoNome:nm, precoEditadoEm:ts }); });
+        linhasAv.push(nomeForn+' — entra no pedido de '+dataBR(dest.criadoEm)+':\n'+nomesPecas);
+      } else {
+        var fc=fornPorNome(nomeForn), autD={ comprador:a.comprador||nm, entrega:'', contato:'' };
+        autD = fc ? autDoCadastro(autD, fc) : Object.assign(autD, { razao:nomeForn, cnpj:'', endereco:'', municipio:'', pagamento:'' });
+        if(fc && fc.contato) autD.contato=fc.contato;
+        ops.push(function(lote){ lote.set(ref, {
+          fornecedor:nomeForn, itens:itensD, status:'aguardando_fin',
+          obs:'Peças em falta na '+(p.fornecedor||'')+' (pedido de '+dataBR(p.criadoEm)+')',
+          criadoPor:sessaoEmail, criadoEm:ts, valorEstimado:0,
+          movidoDe:p.fornecedor||'', movidoDePedido:p.firestoreId,
+          aut:autD }); });
+        linhasAv.push(nomeForn+' — pedido NOVO (falta pôr o preço):\n'+nomesPecas);
+      }
+    });
+    var total=ordem.reduce(function(t,f){ return t+grupos[f].length; },0);
+    if(!confirm('Pedir em outro fornecedor '+total+(total===1?' peça':' peças')+' em falta na '+(p.fornecedor||'')+':\n\n'
+        + linhasAv.join('\n\n')+'\n\nAqui elas ficam marcadas "em falta · pedida em …", com seu nome e a data. Confirma?')) return false;
+    return { n:total, ops:function(lote){ ops.forEach(function(f){ f(lote); }); },
+             aviso:'Pronto. '+(total===1?'A peça foi':'As peças foram')+' para:\n\n'+linhasAv.join('\n\n')
+                  +'\n\nO pedido de lá está em Pedidos › Aguardando financeiro: confira o preço e envie para assinatura.' };
+  }
   /* Os dois botões do financeiro chamam a mesma gravação:
      enviar=false guarda e deixa o pedido com ele; enviar=true guarda e manda. */
   window._evGravar=function(enviar){
@@ -1807,6 +1914,9 @@ window.editarValores=function(id){
         return c;
       });
       if(erroQtd){ alert('Quantidade inválida em: '+erroQtd+'.\n\nSe o item não vem, marque "Falta" em vez de zerar.'); return false; }
+      /* peças em falta que vão para outro fornecedor */
+      var mov=evMovimentos(novos, ts, nm);
+      if(mov===false) return false;
       /* troca de fornecedor */
       var fornNovo=fin ? (((document.getElementById('ev-forn')||{}).value)||p.fornecedor) : p.fornecedor;
       var trocaForn=null;
@@ -1855,14 +1965,19 @@ window.editarValores=function(id){
       if(!fin || !enviar){
         /* gerente ajustando, ou financeiro salvando para continuar depois:
            o pedido fica com o financeiro */
-        updateDoc(doc(dbC,'pecasPedidos',id), dados)
-          .then(function(){ render(); })
-          .catch(function(e){ console.error('editarValores:',e); alert('Não foi possível salvar: '+(e.code||e.message)); });
+        var loteS=writeBatch(dbC);
+        loteS.update(doc(dbC,'pecasPedidos',id), dados);
+        mov.ops(loteS);
+        loteS.commit()
+          .then(function(){ render(); if(mov.n) alert(mov.aviso); })
+          .catch(function(e){ console.error('editarValores:',e); alert('Não foi possível salvar: '+(e.code||e.message)
+            + (e.code==='permission-denied' && mov.n?'\n\nPara mover peça para outro fornecedor, as regras do banco precisam da atualização de 03/12.':'')); });
         fecharModal();
         return;
       }
       /* enviar: só com tudo preenchido */
-      if(!novos.some(function(x){ return !itemFalta(x); })){ alert('Todos os itens estão em falta: não há o que comprar. Cancele o pedido.'); return false; }
+      if(!novos.some(function(x){ return !itemFalta(x); })){ alert('Todos os itens estão em falta: não há o que comprar neste fornecedor.\n\n'
+        + (mov.n?'Use "Salvar" (as peças vão para o outro fornecedor) e depois cancele este pedido.':'Cancele o pedido.')); return false; }
       var semPreco=novos.filter(function(x){ return !itemFalta(x) && !(num(x.precoUn)>0); }).length;
       if(semPreco){ alert(semPreco+(semPreco===1?' item está':' itens estão')+' sem preço.'); return false; }
       if(!aut.entrega){ alert('Informe a data de entrega.'); return false; }
@@ -1878,7 +1993,7 @@ window.editarValores=function(id){
          coisas entram, ou nenhuma. Não existe pedido "enviado" sem autorização
          do outro lado, nem autorização órfã. */
       /* com a troca de fornecedor, a autorização já nasce com o novo e com o rastro */
-      mandarParaAssinatura(trocaForn?Object.assign({}, p, trocaForn):p, novos, aut, dados.obs, dados.frete, dados);
+      mandarParaAssinatura(trocaForn?Object.assign({}, p, trocaForn):p, novos, aut, dados.obs, dados.frete, dados, mov);
       fecharModal();
       return false;   /* o modal já foi fechado aqui */
   };
@@ -2049,7 +2164,7 @@ function subtotalItens(itens){ return (itens||[]).reduce(function(t,x){ return t
 /* Manda para a assinatura um pedido que o financeiro já salvou. Mesma
    gravação atômica da validação: a autorização nasce no app de Autorizações
    e o pedido avança juntos, ou nada acontece. */
-function mandarParaAssinatura(p, itens, aut, obs, frete, dadosExtras){
+function mandarParaAssinatura(p, itens, aut, obs, frete, dadosExtras, mov){
   var ipi=(dadosExtras && dadosExtras.ipi!=null) ? num(dadosExtras.ipi) : num(p.ipi);
   var total=subtotalItens(itens)+num(frete)+ipi;
   var ref=doc(collection(dbC,'assinaturas'));
@@ -2060,8 +2175,9 @@ function mandarParaAssinatura(p, itens, aut, obs, frete, dadosExtras){
   var lote=writeBatch(dbC);
   lote.set(ref, autorizacaoDoPedido(p, itens, aut, total, obs, frete, ipi));
   lote.update(doc(dbC,'pecasPedidos',p.firestoreId), dados);
+  if(mov && mov.n) mov.ops(lote);   /* peças em falta pedidas em outro fornecedor */
   return lote.commit()
-    .then(function(){ render(); })
+    .then(function(){ render(); if(mov && mov.n) alert(mov.aviso); })
     .catch(function(e){
       console.error('enviar para assinatura:',e);
       alert('Não foi possível enviar para assinatura: '+(e.code||e.message)
