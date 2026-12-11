@@ -4491,7 +4491,9 @@ function scBaseCarregar(){
   scBaseLendo=true;
   getDocs(collection(db,'logClientesMapa')).then(function(r){
     var base={};
-    r.docs.forEach(function(d){ var cl=(d.data()||{}).clientes||{}; Object.keys(cl).forEach(function(k){ base[k]={ n:cl[k].n||'', c:cl[k].c||'' }; }); });
+    r.docs.forEach(function(d){ var cl=(d.data()||{}).clientes||{}; Object.keys(cl).forEach(function(k){ base[k]={ n:cl[k].n||'', c:cl[k].c||'', r:cl[k].r||'' }; }); });
+    /* a mesma base liga o filtro "Regiões" das listas Remessa / Manutenção Externa (rota do cliente) */
+    if(window.MCPedidos && MCPedidos.base) MCPedidos.base(base);
     return getDocs(collection(db,'logClientesEndereco')).then(function(e){
       e.docs.forEach(function(d){ var cl=(d.data()||{}).clientes||{}; Object.keys(cl).forEach(function(k){ if(base[k]) base[k].a=cl[k]; }); });
     }).catch(function(){ /* sem endereço completo: mostra só a cidade */ }).then(function(){ return base; });
@@ -4882,6 +4884,7 @@ function dRenderPed(cat){
   if(!window.MCPedidos){ el.innerHTML='<div class="d-empty">Não foi possível carregar as listas (pedidos-equipamento.js). Recarregue a página.</div>'; return; }
   dPedConfigurar();
   if(scErro){ el.innerHTML='<div class="d-empty">'+esc(scErro)+'</div>'; return; }
+  scBaseCarregar();            /* base de clientes do ERP: dá a região de cada pedido (filtro "Regiões") */
   MCPedidos.render(el, cat);
   var ab=MCPedidos.contar(scLista, cat);
   document.getElementById('dSub').textContent=(D_TITULOS[cat==='remessa'?'solrem':'solext']||['',''])[1]+' · '+ab+' em aberto';
@@ -5091,7 +5094,7 @@ onAuthStateChanged(auth, (user) => {
   window.sairApp = () => signOut(auth).then(()=>location.reload());
 </script>
 <script src="https://monte-castelo-ind.github.io/folha-solicitacao.js?v=4"></script>
-<script src="https://monte-castelo-ind.github.io/pedidos-equipamento.js?v=3"></script>
+<script src="https://monte-castelo-ind.github.io/pedidos-equipamento.js?v=4"></script>
 <!-- celular: barra de baixo e janela que sobe de baixo -->
 <nav class="m-bar" id="mBar">
   <button class="m-tab" data-s="s-home" onclick="goTo('s-home')"><span class="m-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="m-lab">Início</span></button>
