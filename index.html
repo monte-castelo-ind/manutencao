@@ -4417,7 +4417,11 @@ function scQuando(s){
   if(n<0) return 'atrasada '+(-n)+' dia'+(n===-1?'':'s');
   if(n===0) return 'hoje'; if(n===1) return 'amanhã'; return 'em '+n+' dias';
 }
-function scPill(st){ var x=SC_ST[st]||[st,'#6b7280']; return '<span class="sc-pill" style="color:'+x[1]+';background:'+x[1]+'22">'+x[0]+'</span>'; }
+/* o status final é um só, mas o nome segue o serviço: remessa termina
+   "Entregue", retorno (retirar) termina "Recolhido" */
+function scNomeSt(st, serv){ var x=SC_ST[st]||[st,'#6b7280'];
+  return (st==='entregue' && serv==='retirar') ? ['Recolhido', x[1]] : x; }
+function scPill(st, serv){ var x=scNomeSt(st, serv); return '<span class="sc-pill" style="color:'+x[1]+';background:'+x[1]+'22">'+x[0]+'</span>'; }
 function scDoFiltro(lista, f, q){
   q=String(q||'').toLowerCase().trim();
   return lista.filter(function(s){
@@ -4679,8 +4683,10 @@ function scMudar(id, acao){
   var agora=Date.now(), up={ atualizadoEm:agora, atualizadoPor:sessaoEmail, atualizadoNome:scNome() }, txt='', rot='';
   if(acao==='separacao'){ up.status='separacao'; rot='começou a separar'; }
   else if(acao==='entregue'){
-    if(!confirm('Confirmar a entrega de '+scItensTxt(s)+' para '+s.cliente+'?')) return;
-    up.status='entregue'; up.entregueEm=agora; up.entreguePor=sessaoEmail; rot='marcou como entregue';
+    var ret=(s.servico==='retirar');
+    if(!confirm(ret ? ('Confirmar o recolhimento de '+scItensTxt(s)+' em '+s.cliente+'?')
+                    : ('Confirmar a entrega de '+scItensTxt(s)+' para '+s.cliente+'?'))) return;
+    up.status='entregue'; up.entregueEm=agora; up.entreguePor=sessaoEmail; rot=ret?'marcou como recolhido':'marcou como entregue';
   } else if(acao==='reprogramar'){
     var nv=prompt('Nova data programada (dd/mm/aaaa):', scDataBR(s.dataProgramada)); if(!nv) return;
     var m=String(nv).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if(!m){ scToast('Data inválida. Use dd/mm/aaaa.', true); return; }
@@ -4701,7 +4707,7 @@ function scBotoes(s, cls){
   var b=[], bt=function(acao,txt,extra){ return '<button class="'+cls+(extra||'')+'" onclick="event.stopPropagation();scMudar(\''+s.id+'\',\''+acao+'\')">'+txt+'</button>'; };
   if(podeEscrever()){
     if(s.status==='aberta') b.push(bt('separacao','Começar a separar'));
-    if(s.status==='aberta'||s.status==='separacao'){ b.push(bt('entregue','✓ Marcar entregue')); b.push(bt('reprogramar','Reprogramar',' sc-g')); }
+    if(s.status==='aberta'||s.status==='separacao'){ b.push(bt('entregue', s.servico==='retirar'?'✓ Marcar recolhido':'✓ Marcar entregue')); b.push(bt('reprogramar','Reprogramar',' sc-g')); }
     if((s.status==='cancelada'&&!s.novo)||s.status==='entregue') b.push(bt('reabrir','Reabrir',' sc-g'));
   }
   if(s.status==='autorizacao') return '<span class="sc-aguarda">⏳ Aguardando a diretoria autorizar no app de Autorizações</span>';
@@ -4822,7 +4828,7 @@ function scRenderMob(){
     var qd=scQuando(s), atras=/atrasada/.test(qd), aberto=scAberta===s.id;
     var ct=POS?MCPedidos.categoria(s):'', nP=POS?POS[ct][s.id]:0;
     return '<div class="card sc-card'+(atras?' sc-atras':'')+'" onclick="scToggle(\''+s.id+'\')">'
-      +'<div class="sc-top"><div class="sc-cli">'+esc(s.cliente)+scNovoTag(s)+'</div>'+scPill(s.status)+'</div>'
+      +'<div class="sc-top"><div class="sc-cli">'+esc(s.cliente)+scNovoTag(s)+'</div>'+scPill(s.status, s.servico)+'</div>'
       +(s.endereco?'<div class="sc-endl">'+esc(s.endereco)+'</div>':'')
       +'<div class="sc-eq">'+esc(scItensTxt(s))+' · '+esc(scServTxt(s))+(s.patrimonio?' · Pat. '+esc(s.patrimonio):'')+'</div>'
       +(POS?'<div class="sc-meta"><b>'+MCPedidos.CAT[ct].nome+(nP?' · prioridade '+nP:'')+'</b></div>':'')
@@ -4935,7 +4941,7 @@ function dRenderSol(){
         +'<td class="r"><b>'+(s.quantidade||1)+'</b></td>'
         +'<td>'+esc(scServTxt(s))+'</td>'
         +'<td>'+esc(s.solicitadoNome||s.solicitadoPor||'')+'</td>'
-        +'<td>'+scPill(s.status)+'</td></tr>';
+        +'<td>'+scPill(s.status, s.servico)+'</td></tr>';
     }).join('')+'</tbody></table>';
 }
 function dNovaSol(){ scDeskModo='novo'; scDeskId=null; dPintarSol(); document.getElementById('dMaskSol').classList.add('on'); }
@@ -4970,7 +4976,7 @@ function dPintarSol(){
     setTimeout(function(){ var e=document.getElementById(s.execTecnico?'scde-txt':'scde-tec'); if(e) e.focus(); },40);
     return;
   }
-  tit.textContent='Solicitação '+scCodigo(s); sub.innerHTML=scPill(s.status)+' &nbsp;'+esc(s.cliente||'')+(scQuando(s)?' · entrega '+scQuando(s):'');
+  tit.textContent='Solicitação '+scCodigo(s); sub.innerHTML=scPill(s.status, s.servico)+' &nbsp;'+esc(s.cliente||'')+(scQuando(s)?' · entrega '+scQuando(s):'');
   body.innerHTML=scFolhaHtml(s);
   foot.innerHTML='<button class="d-btn d-ghost" onclick="scImprimir(\''+s.id+'\')" style="margin-right:auto">🖨 Imprimir / PDF</button>'
     +(scPodeEditarPedido(s)?'<button class="d-btn d-ghost" onclick="dEditarSol()">Corrigir pedido</button>':'')
@@ -5093,8 +5099,8 @@ onAuthStateChanged(auth, (user) => {
   // logout de verdade pro botão "Sair"
   window.sairApp = () => signOut(auth).then(()=>location.reload());
 </script>
-<script src="https://monte-castelo-ind.github.io/folha-solicitacao.js?v=4"></script>
-<script src="https://monte-castelo-ind.github.io/pedidos-equipamento.js?v=4"></script>
+<script src="https://monte-castelo-ind.github.io/folha-solicitacao.js?v=5"></script>
+<script src="https://monte-castelo-ind.github.io/pedidos-equipamento.js?v=5"></script>
 <!-- celular: barra de baixo e janela que sobe de baixo -->
 <nav class="m-bar" id="mBar">
   <button class="m-tab" data-s="s-home" onclick="goTo('s-home')"><span class="m-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="m-lab">Início</span></button>
