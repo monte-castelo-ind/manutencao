@@ -535,6 +535,8 @@ document.documentElement.setAttribute('data-mc','manutencao'); document.document
 #desk .acoes-cel,#desk #dPnFazer{display:none}
 #desk .dpn-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin:4px 0 16px}
 #desk[data-pg="painel"] .acoes-cel,#desk[data-pg="painel"] #dPnFazer{display:block}
+#desk.d-semacoes[data-pg="painel"] .acoes-cel{display:none}
+#desk.d-semacoes .dpn-top{grid-template-columns:minmax(0,1fr)}
 #desk[data-pg="painel"]{background:radial-gradient(70% 380px at 62% -90px, rgba(var(--area-rgb),.22) 0%, rgba(var(--area-rgb),.06) 50%, rgba(var(--area-rgb),0) 78%) no-repeat, var(--bg)}
 #desk[data-pg="painel"][data-theme="light"]{background:radial-gradient(70% 380px at 62% -90px, rgba(var(--area-rgb),.14) 0%, rgba(var(--area-rgb),0) 75%) no-repeat, var(--bg)}
 #desk[data-pg="painel"] .d-h1{font-size:28px;font-weight:800;letter-spacing:-.7px}
@@ -1289,10 +1291,10 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
       <div class="d-cap">Manut. Comodato</div>
     </div>
     <div class="d-sec lbl-sec">Menu</div>
-    <button class="d-nav d-op" data-p="painel"   onclick="dNav('painel')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg></span><span class="lbl">Painel</span></button>
-    <button class="d-nav d-op" data-p="casa"     onclick="dNav('casa')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="lbl">Em casa</span></button>
-    <button class="d-nav d-op" data-p="novos"    onclick="dNav('novos')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/><path d="M18.5 2.5v3M17 4h3"/></svg></span><span class="lbl">Novos</span><span class="sc-n" id="dNovN" style="display:none"></span></button>
-    <button class="d-nav d-op" data-p="saidas"   onclick="dNav('saidas')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg></span><span class="lbl">Saídas</span></button>
+    <button class="d-nav d-op d-ver" data-p="painel"   onclick="dNav('painel')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg></span><span class="lbl">Painel</span></button>
+    <button class="d-nav d-op d-ver" data-p="casa"     onclick="dNav('casa')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="lbl">Em casa</span></button>
+    <button class="d-nav d-op d-ver" data-p="novos"    onclick="dNav('novos')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/><path d="M18.5 2.5v3M17 4h3"/></svg></span><span class="lbl">Novos</span><span class="sc-n" id="dNovN" style="display:none"></span></button>
+    <button class="d-nav d-op d-ver" data-p="saidas"   onclick="dNav('saidas')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM17.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg></span><span class="lbl">Saídas</span></button>
     <button class="d-nav" data-p="hist"     onclick="dNav('hist')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span><span class="lbl">Histórico</span></button>
     <div class="d-sec d-sol" style="display:none">Pedidos de equipamento</div>
     <button class="d-nav d-sol" data-p="solrem" onclick="dNav('solrem')" style="display:none"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span><span class="lbl">Remessa Comodato</span><span class="sc-n" id="dSolNrem" style="display:none"></span></button>
@@ -1680,6 +1682,12 @@ var _unsubUsuarios = null;
 function podeEscrever(){ return currentRole==='admin' || currentRole==='operador'; }
 function ehLeitura(){ return currentRole==='leitura'; }
 function ehAdmin(){ return currentRole==='admin'; }
+/* Consulta (17/12/2026): papel leitura + comodatoConsulta:true no usuarios. Vê o menu todo do computador
+   (Painel, Em casa, Novos, Saídas, Histórico) sem lançar nada; gravar continua só com podeEscrever(). */
+function ehConsulta(){ return currentRole==='leitura' && !!(currentDoc && currentDoc.comodatoConsulta===true); }
+var D_CONSULTA=['painel','casa','novos','saidas','hist'];
+function dLeituraVe(p){ return p==='hist' || (ehConsulta() && D_CONSULTA.indexOf(p)>=0); }
+function dLeituraInicio(){ return ehConsulta()?'painel':'hist'; }
 
 function iniciarSessao(user){
   sessaoUid = user.uid;
@@ -1766,7 +1774,8 @@ function pintarUsuarios(){
       '</div>'+
       '<div style="display:flex;gap:8px;margin-top:10px;align-items:center;">'+
         '<select data-uid="'+escAttr(u.uid)+'" onchange="mudarRole(this.dataset.uid,this.value)" '+(eu?'disabled':'')+' style="flex:1;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);border-radius:8px;padding:8px;font-family:inherit;font-size:13px;'+(eu?'opacity:0.6;':'')+'">'+
-          '<option value="leitura"'+(u.role==='leitura'?' selected':'')+'>Leitura (só Histórico)</option>'+
+          '<option value="leitura"'+(u.role==='leitura'&&u.comodatoConsulta!==true?' selected':'')+'>Leitura (só Histórico)</option>'+
+          '<option value="consulta"'+(u.role==='leitura'&&u.comodatoConsulta===true?' selected':'')+'>Consulta (vê tudo, sem lançar)</option>'+
           '<option value="operador"'+(u.role==='operador'?' selected':'')+'>Operador</option>'+
           '<option value="admin"'+(u.role==='admin'?' selected':'')+'>Admin</option>'+
         '</select>'+
@@ -1779,7 +1788,9 @@ function pintarUsuarios(){
 function mudarRole(uid, role){
   if(!ehAdmin()) return;
   if(uid===sessaoUid){ alert('Você não pode alterar seu próprio papel.'); return; }
-  updateDoc(doc(db,'usuarios',uid),{role:role}).catch(function(err){
+  /* Consulta = leitura + comodatoConsulta (não cria papel novo: os outros apps seguem vendo "leitura") */
+  var up=(role==='consulta')?{role:'leitura', comodatoConsulta:true}:{role:role, comodatoConsulta:false};
+  updateDoc(doc(db,'usuarios',uid),up).catch(function(err){
     console.error('Erro ao mudar papel:', err); alert('Erro ao alterar papel: '+err.message);
   });
 }
@@ -3170,17 +3181,21 @@ function dTogglePin(ev){
 // chamado por aplicarPermissoes (celular) sempre que a conta muda
 function dAplicar(){
   document.body.classList.add('desk-ok');
-  var leitura=ehLeitura(), adm=ehAdmin();
-  document.querySelectorAll('#desk .d-op').forEach(function(x){ x.style.display=leitura?'none':''; });
+  var leitura=ehLeitura(), adm=ehAdmin(), cons=ehConsulta();
+  document.querySelectorAll('#desk .d-op').forEach(function(x){ x.style.display=(leitura && !(cons && x.classList.contains('d-ver')))?'none':''; });
   document.querySelectorAll('#desk .d-adm').forEach(function(x){ x.style.display=adm?'':'none'; });
   var em=sessaoEmail||'';
   document.getElementById('dUname').textContent=em.split('@')[0]||'—';
   document.getElementById('dUav').textContent=(em.charAt(0)||'?').toUpperCase();
-  document.getElementById('dUrole').textContent=adm?'Administrador':(leitura?'Somente leitura':'Operador');
+  document.getElementById('dUrole').textContent=adm?'Administrador':(cons?'Consulta':(leitura?'Somente leitura':'Operador'));
   // quem é só leitura, no celular, vê só o Histórico. Aqui também.
   document.querySelectorAll('#desk .d-sol').forEach(function(x){ x.style.display=podeSolicitar()?'':'none'; });
   if(dPag==='solic') dPag='solrem';
-  if(leitura && dPag!=='hist' && !(dPedPag(dPag) && podeSolicitar())) dPag='hist';
+  if(leitura && !dLeituraVe(dPag) && !(dPedPag(dPag) && podeSolicitar())) dPag=dLeituraInicio();
+  /* bolinhas de ação do Painel: se a pessoa não tem nenhuma (Consulta sem pedidos), o bloco sai
+     e o "Para fazer hoje" ocupa a linha toda */
+  var temAcao=[].slice.call(document.querySelectorAll('#desk .ac-card > *')).some(function(b){ return b.style.display!=='none'; });
+  document.getElementById('desk').classList.toggle('d-semacoes', !temAcao);
   if(!adm && dPag==='users') dPag='painel';
   if(!dIniciado){ dIniciado=true; dPreencherSelects(); }
   dNav(dPag);
@@ -3188,8 +3203,8 @@ function dAplicar(){
 
 function dNav(p){
   if(p==='solic') p='solrem';
-  if(dPedPag(p) && !podeSolicitar()) p=ehLeitura()?'hist':'painel';
-  if(ehLeitura() && p!=='hist' && !dPedPag(p)) p='hist';
+  if(dPedPag(p) && !podeSolicitar()) p=ehLeitura()?dLeituraInicio():'painel';
+  if(ehLeitura() && !dLeituraVe(p) && !dPedPag(p)) p=dLeituraInicio();
   if(p==='users' && !ehAdmin()) p='painel';
   dPag=p;
   document.getElementById('desk').setAttribute('data-pg', p);   /* o formato novo do Painel vale só nele */
@@ -4081,7 +4096,7 @@ function dRenderUsers(){
   if(!usuarios.length){ el.innerHTML='<div class="d-empty">Carregando…</div>'; return; }
   var R_ORD={admin:0, operador:1, leitura:2};
   var cU=[{k:'nome',t:'Nome',s:function(u){ return u.nome||u.email||u.uid||''; }}, {k:'email',t:'E-mail',s:function(u){ return u.email||''; }},
-    {k:'sit',t:'Situação',s:function(u){ return u.ativo===true?0:1; }}, {k:'papel',t:'Papel neste app',s:function(u){ return R_ORD[u.role]!=null?R_ORD[u.role]:3; }}, {k:'acao',t:''}];
+    {k:'sit',t:'Situação',s:function(u){ return u.ativo===true?0:1; }}, {k:'papel',t:'Papel neste app',s:function(u){ return (u.role==='leitura'&&u.comodatoConsulta===true)?1.5:(R_ORD[u.role]!=null?R_ORD[u.role]:3); }}, {k:'acao',t:''}];
   el.innerHTML='<table>'+dThead('users', cU)+'<tbody>'+
     dOrdenar('users', cU, usuarios).map(function(u){
       var eu=u.uid===sessaoUid, at=u.ativo===true;
@@ -4089,7 +4104,8 @@ function dRenderUsers(){
         '<td class="d-mut">'+esc(u.email||'')+'</td>'+
         '<td>'+(at?'<span class="d-pill" style="color:var(--green)">Ativo</span>':'<span class="d-pill" style="color:var(--amber)">Pendente</span>')+'</td>'+
         '<td><select style="width:auto;min-width:190px" data-uid="'+esc(u.uid)+'" onchange="mudarRole(this.dataset.uid,this.value)"'+(eu?' disabled':'')+'>'+
-          '<option value="leitura"'+(u.role==='leitura'?' selected':'')+'>Leitura (só Histórico)</option>'+
+          '<option value="leitura"'+(u.role==='leitura'&&u.comodatoConsulta!==true?' selected':'')+'>Leitura (só Histórico)</option>'+
+          '<option value="consulta"'+(u.role==='leitura'&&u.comodatoConsulta===true?' selected':'')+'>Consulta (vê tudo, sem lançar)</option>'+
           '<option value="operador"'+(u.role==='operador'?' selected':'')+'>Operador</option>'+
           '<option value="admin"'+(u.role==='admin'?' selected':'')+'>Admin</option></select></td>'+
         '<td class="r">'+(eu?'':'<button class="d-btn d-sm '+(at?'d-ghost':'')+'" data-uid="'+esc(u.uid)+'" data-ativo="'+(at?'1':'0')+'" onclick="toggleAtivo(this.dataset.uid,this.dataset.ativo)">'+(at?'Desativar':'Ativar')+'</button>')+'</td></tr>';
