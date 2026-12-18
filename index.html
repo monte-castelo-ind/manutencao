@@ -1298,6 +1298,7 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
     <button class="d-nav" data-p="hist"     onclick="dNav('hist')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span><span class="lbl">Histórico</span></button>
     <div class="d-sec d-sol" style="display:none">Pedidos de equipamento</div>
     <button class="d-nav d-sol" data-p="solrem" onclick="dNav('solrem')" style="display:none"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span><span class="lbl">Remessa Comodato</span><span class="sc-n" id="dSolNrem" style="display:none"></span></button>
+    <button class="d-nav d-sol" data-p="solret" onclick="dNav('solret')" style="display:none"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4"/></svg></span><span class="lbl">Retorno Comodato</span><span class="sc-n" id="dSolNret" style="display:none"></span></button>
     <button class="d-nav d-sol" data-p="solext" onclick="dNav('solext')" style="display:none"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4a5 5 0 0 0-4.6 6.9L4 17.3V20h2.7l6.4-6.4A5 5 0 0 0 20 9l-3 1-2-2 1-3z"/></svg></span><span class="lbl">Manutenção Externa</span><span class="sc-n" id="dSolNext" style="display:none"></span></button>
     <div class="d-sec d-op">Oficina</div>
     <button class="d-nav d-op" data-p="entrada" onclick="dNav('entrada')"><span class="d-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl">Registrar entrada</span></button>
@@ -1528,6 +1529,7 @@ body.m-barra #mc-voltar-hub{bottom:calc(84px + env(safe-area-inset-bottom,0px))!
     <!-- SOLICITAÇÕES DE EQUIPAMENTO (Comercial) -->
     <!-- Remessa Comodato e Manutenção Externa: a lista vem de pedidos-equipamento.js (a mesma do Comercial) -->
     <section class="d-page" id="dp-solrem"><div id="dPedRem"></div></section>
+    <section class="d-page" id="dp-solret"><div id="dPedRet"></div></section>
     <section class="d-page" id="dp-solext"><div id="dPedExt"></div></section>
     <section class="d-page" id="dp-solic">
       <div class="d-tools">
@@ -3106,7 +3108,8 @@ var D_TITULOS = {
   pres:['Presença','Registro diário da equipe'],
   users:['Usuários','Acessos e permissões'],
   solic:['Solicitações do comercial','Pedidos de equipamento: cliente, quantidade e data de entrega'],
-  solrem:['Remessa Comodato','Envio e retorno de equipamentos em comodato (entregar, retirar, trocar) — pedidos do comercial'],
+  solrem:['Remessa Comodato','Envio de equipamentos em comodato aos clientes (entregar, trocar): pedidos do comercial'],
+  solret:['Retorno Comodato','Equipamentos em comodato para buscar nos clientes (retirar): pedidos do comercial'],
   solext:['Manutenção Externa','Conserto dos equipamentos nos clientes — pedidos do comercial']
 };
 
@@ -3287,7 +3290,7 @@ function dRender(){
   else if(dPag==='pres') dRenderPres();
   else if(dPag==='users') dRenderUsers();
   else if(dPag==='solic') dRenderSol();
-  else if(dPag==='solrem') dRenderPed('remessa');
+  else if(dPag==='solrem') dRenderPed('remessa'); else if(dPag==='solret') dRenderPed('retorno');
   else if(dPag==='solext') dRenderPed('externa');
   if(dEqId) dRenderEq(true);
 }
@@ -3301,7 +3304,7 @@ function dDiagnosticos(){
   var out=[], leitura=ehLeitura();
   if(window.MCPedidos && podeSolicitar() && scLista.length){
     var hj=dIsoHoje();
-    [['remessa','solrem','Remessa Comodato'],['externa','solext','Manutenção Externa']].forEach(function(c){
+    [['remessa','solrem','Remessa Comodato'],['retorno','solret','Retorno Comodato'],['externa','solext','Manutenção Externa']].forEach(function(c){
       var at=MCPedidos.abertos(scLista, c[0]).filter(function(x){ return x.dataProgramada && String(x.dataProgramada).slice(0,10)<hj; });
       if(at.length) out.push({ sev:'bad', titulo:at.length+' pedido'+(at.length>1?'s':'')+' de '+c[2]+' atrasado'+(at.length>1?'s':''),
         sub:at.slice(0,3).map(function(x){ return x.cliente||'—'; }).join(', ')+(at.length>3?'…':'')+' · data programada passou',
@@ -4408,14 +4411,14 @@ function scIniciar(){
 function scAtualizar(){
   var ab=scLista.filter(function(s){ return scEmAberto(s.status); }).length;
   var b=document.getElementById('sc-home-n'); if(b){ b.textContent=ab?ab:''; b.style.display=ab?'':'none'; }
-  if(window.MCPedidos){ [['remessa','dSolNrem'],['externa','dSolNext']].forEach(function(c){
+  if(window.MCPedidos){ [['remessa','dSolNrem'],['retorno','dSolNret'],['externa','dSolNext']].forEach(function(c){
     var n=MCPedidos.contar(scLista, c[0]), e=document.getElementById(c[1]); if(e){ e.textContent=n?n:''; e.style.display=n?'':'none'; } }); }
   var t=document.querySelector('.screen.active'), ae=document.activeElement;
   var digitando=!!(ae && (ae.tagName==='INPUT'||ae.tagName==='TEXTAREA') && ae.closest && ae.closest('#sc-lista'));
   if(t && t.id==='s-solic' && !digitando) scRenderMob();
   if(typeof dPag!=='undefined' && document.body.classList.contains('desk-ok')){
     if(dPag==='solic') dRenderSol();
-    else if(dPag==='solrem') dRenderPed('remessa');
+    else if(dPag==='solrem') dRenderPed('remessa'); else if(dPag==='solret') dRenderPed('retorno');
     else if(dPag==='solext') dRenderPed('externa');
     dRenderAvisos();
   }
@@ -4449,8 +4452,8 @@ function scDoFiltro(lista, f, q){
   }).sort(function(a,b){
     var ab=scEmAberto(a.status), bb=scEmAberto(b.status);
     if(ab!==bb) return ab?-1:1;
-    if(ab && window.MCPedidos){ var ca=MCPedidos.categoria(a), cb=MCPedidos.categoria(b);
-      if(ca!==cb) return ca==='remessa'?-1:1;
+    if(ab && window.MCPedidos){ var GO={remessa:0, retorno:1, externa:2}, ca=scGrupo(a), cb=scGrupo(b);
+      if(ca!==cb) return (GO[ca]||0)-(GO[cb]||0);
       return MCPedidos.ordem(a,b); }
     if(ab) return String(a.dataProgramada||'9').localeCompare(String(b.dataProgramada||'9'));
     return (b.atualizadoEm||b.criadoEm||0)-(a.atualizadoEm||a.criadoEm||0);
@@ -4475,13 +4478,13 @@ function scLinhaHist(s){
 function scFormHtml(s, pre){
   s=s||{}; var p=pre||'sc';
   var its=s.id ? scItensDe(s) : [{}];
-  var servPad=s.servico||((!s.id && scCatNovo==='externa')?'consertar':'entregar');
+  var servPad=s.servico||((!s.id && scCatNovo==='externa')?'consertar':((!s.id && scCatNovo==='retorno')?'retirar':'entregar'));
   var opS=Object.keys(SC_SERV).map(function(k){ return '<option value="'+k+'"'+(servPad===k?' selected':'')+'>'+SC_SERV[k]+'</option>'; }).join('');
-  var cat=s.id ? (window.MCPedidos?MCPedidos.categoria(s):(s.categoria||'remessa')) : (scCatNovo||'remessa');
+  var cat=s.id ? (window.MCPedidos?MCPedidos.categoria(s):(s.categoria||'remessa')) : ((scCatNovo==='externa')?'externa':'remessa');
   return '<div class="sc-grid">'
     +'<div class="sc-f sc-w2"><label>Tipo do pedido *</label><select id="'+p+'-cat" onchange="scCatMudou(\''+p+'\')">'
-      +'<option value="remessa"'+(cat==='remessa'?' selected':'')+'>Remessa Comodato — entregar, retirar ou trocar</option>'
-      +'<option value="externa"'+(cat==='externa'?' selected':'')+'>Manutenção Externa — consertar no cliente</option></select></div>'
+      +'<option value="remessa"'+(cat==='remessa'?' selected':'')+'>Remessa / retorno Comodato (entregar, retirar ou trocar)</option>'
+      +'<option value="externa"'+(cat==='externa'?' selected':'')+'>Manutenção Externa (consertar no cliente)</option></select></div>'
     +'<div class="sc-f sc-w2 sc-cli-f"><label>Cliente *</label>'
       +'<input type="text" id="'+p+'-cli" value="'+esc(s.cliente||'')+'" placeholder="Buscar cliente do ERP pelo nome…" autocomplete="off" oninput="scCliBusca(\''+p+'\',true)" onfocus="scCliBusca(\''+p+'\',false)" onblur="setTimeout(function(){scCliFechar(\''+p+'\')},180)">'
       +'<div class="sc-res" id="'+p+'-cli-res"></div>'
@@ -4839,15 +4842,15 @@ function scRenderMob(){
   if(scErro){ el.innerHTML='<div class="sc-vazio">'+esc(scErro)+'</div>'; return; }
   if(!l.length){ el.innerHTML='<div class="sc-vazio">Nenhuma solicitação aqui.</div>'; return; }
   dPedConfigurar();
-  var POS=window.MCPedidos ? { remessa:MCPedidos.posicoes('remessa'), externa:MCPedidos.posicoes('externa') } : null;
+  var POS=window.MCPedidos ? { remessa:MCPedidos.posicoes('remessa'), retorno:MCPedidos.posicoes('retorno'), externa:MCPedidos.posicoes('externa') } : null;
   el.innerHTML=l.map(function(s){
     var qd=scQuando(s), atras=/atrasada/.test(qd), aberto=scAberta===s.id;
-    var ct=POS?MCPedidos.categoria(s):'', nP=POS?POS[ct][s.id]:0;
+    var ct=POS?scGrupo(s):'', nP=POS?(POS[ct]||{})[s.id]:0;
     return '<div class="card sc-card'+(atras?' sc-atras':'')+'" onclick="scToggle(\''+s.id+'\')">'
       +'<div class="sc-top"><div class="sc-cli">'+esc(s.cliente)+scNovoTag(s)+'</div>'+scPill(s.status, s.servico)+'</div>'
       +(s.endereco?'<div class="sc-endl">'+esc(s.endereco)+'</div>':'')
       +'<div class="sc-eq">'+esc(scItensTxt(s))+' · '+esc(scServTxt(s))+(s.patrimonio?' · Pat. '+esc(s.patrimonio):'')+'</div>'
-      +(POS?'<div class="sc-meta"><b>'+MCPedidos.CAT[ct].nome+(nP?' · prioridade '+nP:'')+'</b></div>':'')
+      +(POS?'<div class="sc-meta"><b>'+((MCPedidos.CAT[ct]||{}).nome||'')+(nP?' · prioridade '+nP:'')+'</b></div>':'')
       +'<div class="sc-meta">📅 '+scDataBR(s.dataProgramada)+(qd?' · <b'+(atras?' style="color:#ef4444"':'')+'>'+qd+'</b>':'')
         +(s.cidade?' · '+esc(s.cidade):'')+' · por '+esc(s.solicitadoNome||s.solicitadoPor||'')+'</div>'
       +(aberto
@@ -4879,7 +4882,10 @@ function scSalvarMob(){ scSalvarPedido('scm', scEditId, function(){ goTo('s-soli
    é do Comodato: abrir a folha (com Começar a separar, Entregar…), corrigir,
    excluir e o pedido novo. */
 var scCatNovo='', dPedConf=false;
-function dPedPag(p){ return p==='solrem' || p==='solext'; }
+function dPedPag(p){ return p==='solrem' || p==='solret' || p==='solext'; }
+/* lista do pedido: remessa | retorno (retirar, desde 18/12/2026) | externa */
+function scGrupo(s){ return (window.MCPedidos && MCPedidos.grupo) ? MCPedidos.grupo(s) : (window.MCPedidos ? MCPedidos.categoria(s) : (s.categoria||'remessa')); }
+var D_PED={ remessa:['dPedRem','solrem'], retorno:['dPedRet','solret'], externa:['dPedExt','solext'] };
 function dPedConfigurar(){
   if(dPedConf || !window.MCPedidos) return;
   dPedConf=true;
@@ -4902,21 +4908,21 @@ function dPedConfigurar(){
   });
 }
 function dRenderPed(cat){
-  var el=document.getElementById(cat==='remessa'?'dPedRem':'dPedExt'); if(!el) return;
+  var el=document.getElementById((D_PED[cat]||[])[0]); if(!el) return;
   if(!window.MCPedidos){ el.innerHTML='<div class="d-empty">Não foi possível carregar as listas (pedidos-equipamento.js). Recarregue a página.</div>'; return; }
   dPedConfigurar();
   if(scErro){ el.innerHTML='<div class="d-empty">'+esc(scErro)+'</div>'; return; }
   scBaseCarregar();            /* base de clientes do ERP: dá a região de cada pedido (filtro "Regiões") */
   MCPedidos.render(el, cat);
   var ab=MCPedidos.contar(scLista, cat);
-  document.getElementById('dSub').textContent=(D_TITULOS[cat==='remessa'?'solrem':'solext']||['',''])[1]+' · '+ab+' em aberto';
+  document.getElementById('dSub').textContent=(D_TITULOS[(D_PED[cat]||[])[1]]||['',''])[1]+' · '+ab+' em aberto';
 }
 function dExcluirPed(id){
   if(!scGere()) return;
   var s=scLista.filter(function(x){ return x.id===id; })[0]; if(!s) return;
   if(s.status==='autorizacao'){ dToast('Este pedido espera a autorização da diretoria: a diretoria recusa no app de Autorizações.', true); return; }
   if(!confirm('Excluir de vez o pedido de '+scItensTxt(s)+' para '+(s.cliente||'')+'?\n\nNão dá para desfazer. Se for só desistir do pedido, prefira cancelar.')) return;
-  var cat=MCPedidos.categoria(s), resto=MCPedidos.abertos(scLista, cat).filter(function(x){ return x.id!==id; }).map(function(x){ return x.id; });
+  var cat=scGrupo(s), resto=MCPedidos.abertos(scLista, cat).filter(function(x){ return x.id!==id; }).map(function(x){ return x.id; });
   deleteDoc(doc(db,'comodatoSolicitacoes',id)).then(function(){
     dToast('Pedido excluído.'); if(scDeskId===id) dFecharSol();
     MCPedidos.reordenar(cat, resto);                         /* renumera os que ficaram */
@@ -5116,7 +5122,7 @@ onAuthStateChanged(auth, (user) => {
   window.sairApp = () => signOut(auth).then(()=>location.reload());
 </script>
 <script src="https://monte-castelo-ind.github.io/folha-solicitacao.js?v=5"></script>
-<script src="https://monte-castelo-ind.github.io/pedidos-equipamento.js?v=5"></script>
+<script src="https://monte-castelo-ind.github.io/pedidos-equipamento.js?v=6"></script>
 <!-- celular: barra de baixo e janela que sobe de baixo -->
 <nav class="m-bar" id="mBar">
   <button class="m-tab" data-s="s-home" onclick="goTo('s-home')"><span class="m-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="m-lab">Início</span></button>
